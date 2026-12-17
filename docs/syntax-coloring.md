@@ -11,7 +11,7 @@ categories always match what the evaluator understands.
 
 | Category   | Matches                                                        | Default (Dracula) |
 |------------|----------------------------------------------------------------|-------------------|
-| `number`   | numbers incl. `,`/`.` decimals and trailing `%` (`19%`, `100,00`) | `#bd93f9`      |
+| `number`   | numbers incl. `,`/`.` decimals, `%`, and magnitude suffixes (`19%`, `100,00`, `500k`, `1 million`) | `#bd93f9`      |
 | `operator` | symbols (`+ - * / ^ % =`) and word operators (`mal`, `divided by`) | `#ff79c6`     |
 | `function` | function and constant names (`sqrt`, `min`, `pi`, `e`)         | `#8be9fd`         |
 | `variable` | any other identifier (assignment names and references)         | `#50fa7b`         |

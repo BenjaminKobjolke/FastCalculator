@@ -14,6 +14,7 @@ import re
 
 from engine.functions import CONSTANTS, FUNCTIONS
 from engine.radix import RADIX_LITERAL_PATTERN
+from engine.numbers import MAGNITUDE_PATTERN
 from engine.units import UNITS
 from engine.words import PERCENT_WORDS, REVERSE_PERCENT_PHRASES, WORD_OPERATORS
 
@@ -43,12 +44,12 @@ _REVERSE_CONTEXT_RE = re.compile(r"\d+(?:[.,]\d+)?\s*%\s+(?:" + _REVERSE_PHRASE_
 
 # One ordered scan. Word operators are tried before identifiers so "mal" is an
 # operator, while `\b` anchors keep "malaria" a plain identifier. A number's
-# trailing "%" (postfix percent, "19%") is part of the number; a lone "%"
-# (modulo) falls through to the symbol operators. Repeated separator groups keep
-# a written-out amount ("34.234,89") one token instead of two.
+# trailing "%" or magnitude suffix is part of a number; a lone "%" (modulo)
+# falls through. Repeated separator groups keep written-out amounts one token.
 _TOKEN_RE = re.compile(
     r"(?P<operator>\b(?:" + _WORD_ALT + r")\b)"
-    r"|(?P<number>" + RADIX_LITERAL_PATTERN + r"|\d+(?:[.,]\d+)*%?)"
+    r"|(?P<number>" + RADIX_LITERAL_PATTERN + r"|\d+(?:[.,]\d+)*(?:%|\s*"
+    + MAGNITUDE_PATTERN + r")?)"
     r"|(?P<inline>\$[A-Za-z_]\w*)"
     r"|(?P<ident>[A-Za-z_]\w*)"
     r"|(?P<symop>[-+*/^%=<>!])",

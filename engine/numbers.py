@@ -12,7 +12,10 @@ decimal part using the other separator ("34.234,89").
 
 from __future__ import annotations
 
+from decimal import Decimal
 import re
+
+from .words import MAGNITUDE_WORDS
 
 # `.` groups with an optional `,` decimal (German), and its mirror image.
 # The lookarounds carry the weight:
@@ -25,6 +28,35 @@ _EN_RE = re.compile(r"(?<![\d.,])(\d{1,3})((?:,\d{3})+)(\.\d+)?(?![\d.,])")
 _PATTERNS = (_DE_RE, _EN_RE)
 
 _MIN_UNAMBIGUOUS_GROUPS = 2
+
+# Embedded in a case-insensitive GUI regex; M must still not match m.
+MAGNITUDE_PATTERN = (
+    r"(?:(?-i:M)|(?i:"
+    + "|".join(
+        re.escape(word) for word in sorted(MAGNITUDE_WORDS, key=len, reverse=True) if word != "M"
+    )
+    + r"))(?!\w)"
+)
+_MAGNITUDE_RE = re.compile(
+    r"(?:(?<![\w.,])|(?<=\d[xX]))(\d+(?:([.,])\d+)?)\s*("
+    + MAGNITUDE_PATTERN
+    + r")(?!/[sS]\b)"
+)
+
+
+def expand_magnitudes(expr: str) -> str:
+    """Write scaled numbers out in full, preserving the typed decimal separator.
+
+    Run `strip_grouping` first.
+    """
+    return _MAGNITUDE_RE.sub(_expand, expr)
+
+
+def _expand(match: re.Match[str]) -> str:
+    number, separator, word = match.groups()
+    factor = MAGNITUDE_WORDS["M" if word == "M" else word.lower()]
+    scaled = (Decimal(number.replace(",", ".")) * factor).normalize()
+    return f"{scaled:f}".replace(".", separator or ".")
 
 
 def strip_grouping(expr: str) -> str:

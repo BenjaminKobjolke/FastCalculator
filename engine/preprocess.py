@@ -3,8 +3,8 @@
 Pipeline (strict order):
   0. peel a leading "Label:" prefix so "Price: 5 + 5" still computes
   1. split off a leading "name =" assignment (single '=', not '==')
-  2. thousands grouping: "34.234,89" / "34,234.89" -> "34234.89" (only when
-     unambiguous — see engine/numbers.py; "1.000" stays the decimal 1.0)
+  2. thousands grouping and magnitude expansion: grouped values are normalized,
+     then "500k" / "2 million" are written out before later rules
   3. comma-decimal normalize: a comma between two digits becomes '.'
      (both ',' and '.' mean decimal point — the whole point of this app)
      then "10 percent" / "10 Prozent" -> "10%", before the percent phrases
@@ -37,7 +37,7 @@ from dataclasses import dataclass
 
 from .currency import CURRENCY_CODES, currency_name, rewrite_currency_amounts
 from .inline import INLINE_VARS, scope_key
-from .numbers import strip_grouping
+from .numbers import expand_magnitudes, strip_grouping
 from .phrases import rewrite_percent_phrases
 from .radix import rewrite_radix_literals
 from .unit_words import CONV_TARGETS, UNIT_ALIASES
@@ -277,7 +277,7 @@ def normalize(expr: str) -> str:
     """
     expr = _DOLLAR_RE.sub(lambda m: scope_key(m.group(1).lower()), expr)
     expr = rewrite_radix_literals(expr)
-    expr = strip_grouping(expr)
+    expr = expand_magnitudes(strip_grouping(expr))
     expr = _COMMA_DECIMAL_RE.sub(".", expr)
     expr = _PERCENT_WORD_RE.sub("%", expr)
     expr = rewrite_percent_phrases(expr)

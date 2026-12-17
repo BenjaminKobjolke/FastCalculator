@@ -6,6 +6,8 @@ amounts in expressions:
 
 ```
 100 usd in eur
+500k usd in eur
+1.2 million €
 50 € + 20 usd
 4.992,00 € + 260,00 €
 ```

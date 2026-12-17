@@ -4,7 +4,8 @@ from __future__ import annotations
 
 import pytest
 
-from engine.numbers import grouping_separator, strip_grouping
+from engine.numbers import expand_magnitudes, grouping_separator, strip_grouping
+from engine.words import MAGNITUDE_WORDS
 
 
 @pytest.mark.parametrize(
@@ -67,3 +68,27 @@ def test_modulo_untouched() -> None:
 )
 def test_grouping_separator(line: str, separator: str | None) -> None:
     assert grouping_separator(line) == separator
+
+
+@pytest.mark.parametrize(
+    ("raw", "expected"),
+    [("500k", "500000"), ("500 K", "500000"), ("1M", "1000000"),
+     ("1,5k", "1500"), ("1.2345k", "1234.5"), ("1,2345k", "1234,5"),
+     ("10x5k", "10x5000")],
+)
+def test_expand_magnitudes(raw: str, expected: str) -> None:
+    assert expand_magnitudes(raw) == expected
+
+
+@pytest.mark.parametrize("word,factor", MAGNITUDE_WORDS.items())
+@pytest.mark.parametrize("spaced", [False, True])
+def test_expand_each_magnitude(word: str, factor: int, spaced: bool) -> None:
+    separator = " " if spaced else ""
+    assert expand_magnitudes(f"2{separator}{word}") == str(2 * factor)
+
+
+@pytest.mark.parametrize(
+    "raw", ["400 m", "5 km", "5 kg", "12 kmh", "5 mm", "5 min", "x2k", "3 * k", "5 kilo"]
+)
+def test_expand_magnitudes_leaves_units_and_names(raw: str) -> None:
+    assert expand_magnitudes(raw) == raw

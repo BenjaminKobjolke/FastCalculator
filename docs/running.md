@@ -25,7 +25,7 @@ marathon * 5:00 /km       -> 3:30:58
 | `inch` | `inches` |
 | `ft` | `foot`, `feet` |
 
-Write a number then the unit: `10 km`, `42.195 km`, `5 mi`, `400 m`.
+Write a number then the unit: `10 km`, `42.195 km`, `5 mi`, `400 m`. Metres use a lowercase `m`; `10k` means ten thousand, so type `10 km` for ten kilometres.
 Compatible distances add and auto-convert, taking the **right** operand's unit:
 
 ```

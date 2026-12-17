@@ -52,6 +52,28 @@ REVERSE_PERCENT_PHRASES: dict[str, str] = {
 # Spelled-out percent sign, read as `%` only right after a number ("10 percent").
 PERCENT_SUFFIX_WORDS: tuple[str, ...] = ("percent", "prozent")
 
+# Scale words read as part of the number before them ("500k", "2 Millionen").
+# Lowercase keys match in any case; "M" matches only uppercase, because "m" is metres.
+MAGNITUDE_WORDS: dict[str, int] = {
+    "k": 10**3,
+    "thousand": 10**3,
+    "thousands": 10**3,
+    "tausend": 10**3,
+    "M": 10**6,
+    "million": 10**6,
+    "millions": 10**6,
+    "millionen": 10**6,
+    "mio": 10**6,
+    "mio.": 10**6,
+    "bn": 10**9,
+    "billion": 10**9,
+    "billions": 10**9,
+    "milliarde": 10**9,
+    "milliarden": 10**9,
+    "mrd": 10**9,
+    "mrd.": 10**9,
+}
+
 # Localized true/false words for comparison results. The evaluator picks the
 # language from the input line ("ist gleich" -> German), see `preprocess.
 # uses_german_comparison`.

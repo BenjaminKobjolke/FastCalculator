@@ -13,6 +13,7 @@ natural-language operators in **English and German**.
 - **Live multi-line notepad** — every line is evaluated as you type; the result
   shows on the same row on the right.
 - **`,` and `.` are both the decimal point**: `3,5 + 1,5` = `5`.
+- **Large-number suffixes** — `500k + 1 million` = `1500000`; capital `M` means million, lowercase `m` means metres.
 - **Percent (`%`)** — Numi-style: `100 * 19%` = `19`, `100 + 19%` = `119`,
   `100 - 19%` = `81`, `100 / 50%` = `200`, bare `19%` = `0.19`. Plain modulo
   (`10 % 3` = `1`) still works. Phrases include `20% of 50`, `5% on 30`,

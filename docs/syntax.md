@@ -16,6 +16,20 @@ on the right. A line can be bare math, or math wrapped in words — both compute
   while the rate can choose the separator: `15.5% of 200` → `31`,
   `15.5% of 200.00` → `31.00`, and `15,625% of 200` → `31,25`.
 
+## Thousands, millions and billions
+
+A scale suffix directly after a number multiplies it before the other input rules run. A space is optional.
+
+| Scale | Accepted forms |
+|-------|----------------|
+| 1,000 | `k`, `thousand(s)`, `tausend` |
+| 1,000,000 | capital `M`, `million(s)`, `Millionen`, `Mio`, `Mio.` |
+| 1,000,000,000 | `bn`, `billion(s)`, `Milliarde(n)`, `Mrd`, `Mrd.` |
+
+Examples: `500k + 1 million` → `1500000`, `1.5k * 12` → `18000`, `20k - 5%` → `19000`, and `1,2 Mio.` → `1200000`. English `billion` always means 1,000,000,000.
+
+Capital `M` means million; lowercase `m` remains metres. Thus `400 M` is 400 million, while `400 m` is a distance. `10k` means ten thousand; type `10 km` for ten kilometres. A variable named `k` still works in `3 * k`; only a suffix directly after a typed number is expanded. Suffixes after expressions or variables, such as `(2+3)k`, are not supported.
+
 ## Operators
 
 | You type | Meaning | Example | Result |

@@ -9,7 +9,7 @@ from typing import NamedTuple
 from engine import EvalResult
 from engine.inline import scope_key
 from engine.inline_usage import uses_inline_var
-from engine.numbers import grouping_separator, strip_grouping
+from engine.numbers import expand_magnitudes, grouping_separator, strip_grouping
 from engine.preprocess import has_inline_var, starts_with_binary_op
 
 
@@ -187,14 +187,13 @@ def _plain_number(value: float, max_decimals: int | None) -> str:
 def _input_decimal_style(line: str | None) -> Style:
     if not line:
         return _PLAIN_STYLE
-    text = strip_grouping(line)
+    text = expand_magnitudes(strip_grouping(line))
     decimals = list(_INPUT_DECIMAL_RE.finditer(text))
     amounts = [match for match in decimals if not _RATE_SUFFIX_RE.match(text, match.end())]
     places = max((len(match.group(2)) for match in amounts), default=None)
     group_sep = grouping_separator(line)
     if group_sep is not None:
         return Style("," if group_sep == "." else ".", places, True)
-    # A rate never sets precision, but its separator counts when no amount has one.
     styled = amounts or decimals
     return Style(styled[0].group(1) if styled else ".", places, False)
 
