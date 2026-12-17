@@ -283,9 +283,6 @@ def test_parse_command_non_command_line() -> None:
 
 def test_suggest_info() -> None:
     assert "/info" in suggest("/i")
-
-
-def test_suggest_info_narrowed() -> None:
     assert suggest("/in") == ["/info"]
 
 
