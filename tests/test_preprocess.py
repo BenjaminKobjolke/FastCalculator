@@ -241,6 +241,12 @@ def test_percent_phrases_preserve_decimals_labels_and_existing_percent_syntax() 
     assert normalize("10 % 3") == "10 % 3"
 
 
+def test_percent_word_after_number_means_percent_sign() -> None:
+    assert normalize("100 + 10 percent") == normalize("100 + 10%")
+    assert normalize("10 Prozent von 50") == normalize("10% von 50")
+    assert normalize("percent * 2") == "percent * 2"
+
+
 def test_currency_suffixes_and_conversion_targets_are_rewritten() -> None:
     assert normalize("50 usd") == "(50 * _cur_usd)"
     assert normalize("50 $") == "(50 * _cur_usd)"

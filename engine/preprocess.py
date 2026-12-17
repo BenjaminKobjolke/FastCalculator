@@ -7,6 +7,7 @@ Pipeline (strict order):
      unambiguous — see engine/numbers.py; "1.000" stays the decimal 1.0)
   3. comma-decimal normalize: a comma between two digits becomes '.'
      (both ',' and '.' mean decimal point — the whole point of this app)
+     then "10 percent" / "10 Prozent" -> "10%", before the percent phrases
   4. conversion: "<expr> in|to <unit>" -> "_to(<expr>, <Name>)" (captured first,
      before the unit/pace steps can mangle the target)
   5. time literals: "mm:ss" / "h:mm:ss" -> "_time(<seconds>)"
@@ -39,7 +40,7 @@ from .numbers import strip_grouping
 from .phrases import rewrite_percent_phrases
 from .radix import rewrite_radix_literals
 from .unit_words import CONV_TARGETS, UNIT_ALIASES
-from .words import WORD_OPERATORS
+from .words import PERCENT_SUFFIX_WORDS, WORD_OPERATORS
 
 # Case-insensitive lookup: lowercase phrase -> symbol.
 _WORD_LOOKUP: dict[str, str] = {k.lower(): v for k, v in WORD_OPERATORS.items()}
@@ -79,6 +80,12 @@ _X_MULTIPLY_RE = re.compile(r"(?<=[\d.])\s*[xX]\s*(?=[\d.])")
 # modulo ("10 % 3") is left alone. The evaluator makes '+'/'-' apply the
 # percent to the left side (Numi-style: 100+19% = 119); '*'/'/' just use 0.19.
 _PERCENT_RE = re.compile(r"(\d+(?:\.\d+)?)\s*%(?!\s*[\w.(])")
+# "10 percent" -> "10%". Number-flanked so a variable named `percent` survives;
+# runs before the percent-phrase step so "10 Prozent von 50" reaches it as "10% von 50".
+_PERCENT_WORD_RE = re.compile(
+    r"(?<=\d)\s*\b(?:" + "|".join(re.escape(w) for w in PERCENT_SUFFIX_WORDS) + r")\b",
+    re.IGNORECASE,
+)
 # Inline `$`-variables ("$sum") -> their internal scope name ("_inline_sum").
 # Only defined names are rewritten; a stray "$foo" is left for ast.parse to
 # reject as an invalid expression.
@@ -270,6 +277,7 @@ def normalize(expr: str) -> str:
     expr = rewrite_radix_literals(expr)
     expr = strip_grouping(expr)
     expr = _COMMA_DECIMAL_RE.sub(".", expr)
+    expr = _PERCENT_WORD_RE.sub("%", expr)
     expr = rewrite_percent_phrases(expr)
     expr = _CURRENCY_AMOUNT_RE.sub(_currency_amount_repl, expr)
     expr = _CONV_RE.sub(_conv_repl, expr)

@@ -129,6 +129,11 @@ def test_leading_percent_applies_to_running_total() -> None:
     assert results[1].value == 10.5
 
 
+def test_leading_percent_word_applies_to_running_total() -> None:
+    results = evaluate_document("5 plus 5\nminus 10 percent")
+    assert [r.value for r in results] == [10, 9]
+
+
 def test_leading_operator_inherits_group_decimal_style() -> None:
     out = _formatted("2000,00\n- 500")
     assert out == ["2000,00", "1500,00"]

@@ -29,6 +29,7 @@ def test_percent() -> None:
     assert _val("19%") == pytest.approx(0.19)
     assert _val("50%") == 0.5
     assert _val("10 % 3") == 1  # bare modulo still works
+    assert _val("200 + 10 percent") == 220
 
 
 def test_percent_phrases_english_and_german() -> None:
