@@ -66,21 +66,23 @@ def evaluate_document(text: str, rates: Mapping[str, float] | None = None) -> li
 
     The blank line that closes a group carries that group's total as its own
     result, so a block of numbers totals itself without anyone typing `$sum`.
+    Assignments suppress the automatic group total.
     """
     scope: dict[str, Quantity] = currency_scope(rates or {})
     results: list[EvalResult] = []
     group_total: Quantity = dimensionless(0.0)
     contributing = 0
     labels: set[str] = set()
+    assigns = False
     previous: Quantity | None = None
     stats = GroupStatistics()
     for line in text.split("\n"):
         if not line.strip():
-            result = _group_total_result(group_total, contributing, labels)
+            result = _group_total_result(group_total, contributing, labels, assigns)
             results.append(result)
             if result.success and result.quantity is not None:
                 previous = result.quantity
-            group_total, contributing, labels = dimensionless(0.0), 0, set()
+            group_total, contributing, labels, assigns = dimensionless(0.0), 0, set(), False
             stats = GroupStatistics()
             continue
         scope[_SUM_KEY] = group_total
@@ -99,6 +101,8 @@ def evaluate_document(text: str, rates: Mapping[str, float] | None = None) -> li
         if result.success and labelled and result.kind is None and stats.common_label:
             result = replace(result, unit=stats.common_label)
         results.append(result)
+        if result.success and result.assigned_name:
+            assigns = True
         if result.success and result.quantity is not None:
             previous = result.quantity
             if result.summary:
@@ -117,15 +121,16 @@ def evaluate_document(text: str, rates: Mapping[str, float] | None = None) -> li
     return results
 
 
-def _group_total_result(total: Quantity, contributing: int, labels: set[str]) -> EvalResult:
-    """The result shown on the blank line that closes a group.
+def _group_total_result(
+    total: Quantity, contributing: int, labels: set[str], assigns: bool
+) -> EvalResult:
+    """Return the total for a group's closing blank line.
 
-    Blank (`fail("empty")`, the pre-existing behavior) unless the group had
-    enough contributing lines for a total to say anything new — which also keeps
-    a run of blank lines from repeating the same number. The display-only unit
-    label rides along only when every contributing line agreed on one.
+    Assignment groups are scratch calculations and show no total. Groups with
+    fewer than two contributors stay empty; unit labels carry through only when
+    every contributing line agrees.
     """
-    if contributing < _MIN_TOTAL_LINES:
+    if assigns or contributing < _MIN_TOTAL_LINES:
         return EvalResult.fail("empty")
     label = next(iter(labels)) if len(labels) == 1 else None
     return EvalResult.from_quantity(total, unit_label=label)

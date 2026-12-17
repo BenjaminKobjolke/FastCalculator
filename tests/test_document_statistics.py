@@ -24,7 +24,7 @@ def test_statistic_on_single_value_does_not_create_closing_total() -> None:
 def test_summary_assignment_is_not_added_to_total() -> None:
     results = evaluate_document("10\n20\naverage = $avg\n\n")
 
-    assert format_result(results[-2]) == "30"
+    assert format_result(results[-2]) == ""
     assert results[2].assigned_name == "average"
 
 

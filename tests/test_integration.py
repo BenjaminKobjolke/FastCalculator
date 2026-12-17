@@ -128,6 +128,18 @@ def test_mixed_feature_currency_without_rates_shows_hint() -> None:
     ]
 
 
+def test_assignment_group_total_is_hidden_but_number_group_total_remains() -> None:
+    assignment_text = "rent = 1350\nshare = rent / 3\nshare + 45\n"
+    assignment_lines = assignment_text.split("\n")
+    assignment_results = evaluate_document(assignment_text)
+    assert pane_texts(assignment_lines, assignment_results, currency_hint="")[3] == ""
+
+    number_text = "10\n20\n"
+    number_lines = number_text.split("\n")
+    number_results = evaluate_document(number_text)
+    assert pane_texts(number_lines, number_results, currency_hint="")[2] == "30"
+
+
 @pytest.mark.parametrize(
     "line",
     ["0x__import__", "20% of __import__('os')", "5 usd in __class__"],

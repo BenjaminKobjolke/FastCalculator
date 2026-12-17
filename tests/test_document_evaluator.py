@@ -42,6 +42,26 @@ def test_sum_counts_assignment_values() -> None:
     assert results[2].value == 15
 
 
+def test_assignment_group_has_no_automatic_total() -> None:
+    results = evaluate_document("rent = 1350\nshare = rent / 3\nshare + 45\n")
+    assert not results[3].success
+
+
+def test_one_assignment_suppresses_group_total() -> None:
+    results = evaluate_document("x = 5\n10\n20\n")
+    assert not results[3].success
+
+
+def test_prev_skips_suppressed_group_total() -> None:
+    results = evaluate_document("x = 5\n10\n\n$prev")
+    assert results[3].value == 10
+
+
+def test_assignment_flag_resets_for_next_group() -> None:
+    results = evaluate_document("x = 5\n10\n\n1\n2\n")
+    assert results[5].value == 3
+
+
 def test_sum_resets_at_blank_line() -> None:
     results = evaluate_document("10\n20\n\n5\n$sum")
     assert results[4].value == 5  # only the group after the blank line

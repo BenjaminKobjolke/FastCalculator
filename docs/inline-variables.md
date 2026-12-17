@@ -80,6 +80,7 @@ What counts toward the total:
 - **Every successful result above** in the group — bare expressions and labeled
   lines alike.
 - **Assignments count too**: `price = 20` contributes `20`.
+- A group with any variable assignment shows no automatic blank-line total; `$sum` still counts assignment values.
 - The current line and everything below it are **excluded** ("above it").
 - Error / blank lines contribute nothing (a blank line also resets the group).
 - A line that **already holds the total replaces it instead of adding to it** —
