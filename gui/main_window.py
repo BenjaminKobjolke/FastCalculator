@@ -14,14 +14,13 @@ from PySide6.QtGui import (
 )
 from PySide6.QtWidgets import (
     QHBoxLayout,
-    QInputDialog,
     QPlainTextEdit,
     QWidget,
 )
 
 from app_logger import AppLogger
 from gui.command_edit import CommandEdit
-from gui.commands import build_copy_text, last_result_text
+from gui.commands import WINDOW_ON_TOP_COMMAND, build_copy_text, last_result_text
 from gui.currency_prefs import CurrencyPrefs
 from gui.currency_rates import currency_hint
 from gui.document_evaluator import evaluate_document, inherited_styles, pane_texts
@@ -37,7 +36,7 @@ from gui.help_window import (
 from gui.highlighter import MathHighlighter
 from gui.syntax import CATEGORIES
 from gui.window_appearance import Appearance
-from gui.window_limits import MAX_OPACITY, MIN_OPACITY, clamp_opacity
+from gui.window_chrome import WindowChrome
 from gui.window_prefs import EditorPrefs
 
 _log = AppLogger.get(__name__)
@@ -48,7 +47,8 @@ class MainWindow(FramelessWindow):
         super().__init__()
         self.setWindowTitle("FastCalculator")
         self.resize(640, 420)
-        self._restore_window_chrome()
+        self._chrome = WindowChrome(self, QSettings())
+        self._chrome.restore()
 
         font = QFont("Consolas")
         font.setStyleHint(QFont.StyleHint.Monospace)
@@ -171,10 +171,13 @@ class MainWindow(FramelessWindow):
             self._about = self._show_markdown(self._about, create_about_window)
             return
         if name.startswith("/window-opacity"):
-            self._set_opacity(name.partition(" ")[2].strip())
+            self._chrome.set_opacity(name.partition(" ")[2].strip())
+            return
+        if name == WINDOW_ON_TOP_COMMAND or name.startswith(f"{WINDOW_ON_TOP_COMMAND} "):
+            self._chrome.set_on_top(name.partition(" ")[2])
             return
         if name == "/window-title":
-            self._toggle_title()
+            self._chrome.toggle_title()
             return
         if name.startswith("/window-background-color"):
             self._appearance.set_color("window/bg_color", name.partition(" ")[2].strip())
@@ -217,33 +220,6 @@ class MainWindow(FramelessWindow):
             text = last_result_text(lines, results, styles, self._prefs.round_decimals)
         QGuiApplication.clipboard().setText(text)
 
-    # --- window chrome (opacity, title bar) --------------------------------
-
-    def _restore_window_chrome(self) -> None:
-        """Apply persisted opacity and title-bar state on startup. Title bar
-        defaults to hidden (frameless)."""
-        frameless = bool(QSettings().value("window/frameless", True, type=bool))
-        self.set_frameless(frameless, reshow=False)
-        saved = QSettings().value("window/opacity")
-        if saved is not None:
-            self.setWindowOpacity(clamp_opacity(int(saved)) / 100)
-
-    def _set_opacity(self, arg: str) -> None:
-        if not arg:
-            current = round(self.windowOpacity() * 100)
-            value, ok = QInputDialog.getInt(
-                self, "Window opacity", "Opacity %:", current, MIN_OPACITY, MAX_OPACITY
-            )
-            if not ok:
-                return
-            arg = str(value)
-        if not arg.isdigit():
-            _log.info("ignored /window-opacity with non-numeric arg %r", arg)
-            return
-        percent = clamp_opacity(int(arg))
-        self.setWindowOpacity(percent / 100)
-        QSettings().setValue("window/opacity", percent)
-
     def _show_markdown(
         self, window: MarkdownWindow | None, factory: Callable[[], MarkdownWindow]
     ) -> MarkdownWindow:
@@ -254,11 +230,6 @@ class MainWindow(FramelessWindow):
         window.raise_()
         window.activateWindow()
         return window
-
-    def _toggle_title(self) -> None:
-        frameless = not self._frameless
-        self.set_frameless(frameless)  # re-shows the window after the change
-        QSettings().setValue("window/frameless", frameless)
 
     def _sync_scrollbars(self) -> None:
         # keep both panes aligned row-for-row while scrolling

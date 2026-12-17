@@ -20,6 +20,7 @@ they are not math and produce no result value.
 | `/exit`      | Close the calculator (quit the app).                      |
 | `/round <n\|off>` | Cap displayed results at `n` decimals (rounds, never pads: `3.14159` → `3,14`, `5` stays `5`). `off` restores full precision. Persists. |
 | `/window-opacity <n>` | Set window opacity to `n` percent (clamped 10–100). Persists. |
+| `/window-on-top <on\|off>` | Keep the calculator above other windows; no argument toggles. Defaults off and persists across restarts. |
 | `/window-title` | Toggle the title bar (show / hide). Persists. Hidden bar still keeps native Aero Snap / Win+Arrow on Windows. |
 | `/window-background-color <hex>` | Set the pane background, e.g. `#282a36`. Persists. |
 | `/window-font-color <hex>` | Set the pane text color, e.g. `#f8f8f2`. Persists. |
@@ -42,6 +43,10 @@ is set inline; `/currency-rates` with no argument toggles. Run another value com
 **with no value** and an input box appears: a number box for round, opacity and
 margin, a hex text box for the colors, and a dropdown of theme names for
 `/window-theme`.
+
+`/window-on-top` toggles always-on-top. Use `/window-on-top on` or
+`/window-on-top off` to set it directly. The default is off; the selected state
+is restored after restarting FastCalculator. Invalid values are ignored.
 
 Preset themes: `dracula`, `nord`, `monokai`, `solarized-dark`, `solarized-light`.
 Each preset sets a full palette — background, font color, and the four syntax

@@ -50,6 +50,16 @@ class FramelessWindow(QMainWindow):
         super().__init__()
         self._frameless = False
 
+    @property
+    def is_frameless(self) -> bool:
+        """Whether the title bar is currently hidden."""
+        return self._frameless
+
+    @property
+    def is_on_top(self) -> bool:
+        """Whether Qt currently marks this window as always on top."""
+        return bool(self.windowFlags() & Qt.WindowType.WindowStaysOnTopHint)
+
     def set_frameless(self, enabled: bool, *, reshow: bool = True) -> None:
         """Show (``enabled=False``) or hide (``True``) the title bar.
 
@@ -58,22 +68,46 @@ class FramelessWindow(QMainWindow):
         """
         self._frameless = enabled
         if _IS_WIN:
-            # Keep native styles; just force a frame recompute so WM_NCCALCSIZE
-            # runs again and our new decision takes effect.
-            hwnd = int(self.winId())
-            ctypes.windll.user32.SetWindowPos(
-                hwnd,
-                0,
-                0,
-                0,
-                0,
-                0,
-                _SWP_NOSIZE | _SWP_NOMOVE | _SWP_NOZORDER | _SWP_FRAMECHANGED,
-            )
+            self._refresh_native_frame()
         else:
             self.setWindowFlag(Qt.WindowType.FramelessWindowHint, enabled)
         if reshow:
             self.show()
+
+    def set_stays_on_top(self, enabled: bool, *, reshow: bool = True) -> None:
+        """Change only the always-on-top flag, preserving the visible window."""
+        if self.is_on_top == enabled:
+            return
+        was_visible = self.isVisible()
+        geometry = self.geometry()
+        state = self.windowState()
+        opacity = self.windowOpacity()
+        self.setWindowFlag(Qt.WindowType.WindowStaysOnTopHint, enabled)
+        self.setGeometry(geometry)
+        self.setWindowOpacity(opacity)
+        self.setWindowState(state)
+        if _IS_WIN:
+            self._refresh_native_frame()
+        if was_visible and reshow:
+            if state & Qt.WindowState.WindowMinimized:
+                self.showMinimized()
+            elif state & Qt.WindowState.WindowMaximized:
+                self.showMaximized()
+            else:
+                self.show()
+
+    def _refresh_native_frame(self) -> None:
+        """Recompute the Windows frame without changing its z-order."""
+        hwnd = int(self.winId())
+        ctypes.windll.user32.SetWindowPos(
+            hwnd,
+            0,
+            0,
+            0,
+            0,
+            0,
+            _SWP_NOSIZE | _SWP_NOMOVE | _SWP_NOZORDER | _SWP_FRAMECHANGED,
+        )
 
     def nativeEvent(
         self, eventType: QByteArray | bytes | bytearray | memoryview, message: int

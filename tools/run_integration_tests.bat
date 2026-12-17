@@ -1,4 +1,4 @@
 @echo off
-REM Run only the integration tests (end-to-end lines through the engine).
-uv run python -m pytest tests/test_integration.py -v
+REM Run the engine and GUI integration suites with streaming verbose output.
+uv run python -m pytest tests/test_integration.py tests/test_main_window_integration.py -v
 exit /b %errorlevel%

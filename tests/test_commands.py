@@ -96,6 +96,18 @@ def test_common_prefix_window_family_extends_to_dash() -> None:
     assert common_prefix(suggest("/win")) == "/window-"
 
 
+def test_window_on_top_command_is_discoverable_and_parsed() -> None:
+    assert suggest("/window-on") == ["/window-on-top"]
+    assert parse_command("/window-on-top") == "/window-on-top"
+    assert parse_command_line("/window-on-top on") == ("/window-on-top", "on")
+    assert parse_command_line("/window-on-top off") == ("/window-on-top", "off")
+    assert parse_command_line("/window-on-topx") is None
+
+
+def test_window_on_top_keeps_ambiguous_window_prefix_correct() -> None:
+    assert common_prefix(suggest("/window-o")) == "/window-o"
+
+
 def test_common_prefix_copy_family_cannot_extend() -> None:
     # LCP already equals what's typed -> Tab opens the list instead of filling.
     assert common_prefix(suggest("/c")) == "/c"
@@ -175,6 +187,7 @@ def test_parse_command_line_is_case_insensitive() -> None:
 def test_suggest_window_family() -> None:
     assert suggest("/window") == [
         "/window-opacity",
+        "/window-on-top",
         "/window-title",
         "/window-background-color",
         "/window-font-color",

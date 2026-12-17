@@ -13,6 +13,8 @@ from engine import EvalResult
 from engine.inline import INLINE_VARS
 from gui.document_evaluator import Style, format_result
 
+WINDOW_ON_TOP_COMMAND = "/window-on-top"
+
 COMMANDS: list[str] = [
     "/about",
     "/clear",
@@ -26,6 +28,7 @@ COMMANDS: list[str] = [
     "/release-notes",
     "/round",
     "/window-opacity",
+    WINDOW_ON_TOP_COMMAND,
     "/window-title",
     "/window-background-color",
     "/window-font-color",

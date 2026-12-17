@@ -36,3 +36,20 @@ def test_markdown_follows_language() -> None:
     md = build_help_markdown()
     assert "# FastCalculator — Hilfe" in md
     assert "## Grundlagen" in md
+
+
+def test_command_help_documents_on_top_in_english_and_german() -> None:
+    try:
+        i18n.set_language("en")
+        english = build_help_markdown()
+        assert "/window-on-top" in english
+        assert "on" in english and "off" in english
+        assert "toggle" in english and "restart" in english
+
+        i18n.set_language("de")
+        german = build_help_markdown()
+        assert "/window-on-top" in german
+        assert "on" in german and "off" in german
+        assert "umschalten" in german and "Neustart" in german
+    finally:
+        i18n.set_language("en")

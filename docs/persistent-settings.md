@@ -8,8 +8,9 @@ registry under `HKEY_CURRENT_USER\Software\BenjaminKobjolke\FastCalculator`.
 |-----|---------|---------|---------|-----------|
 | `window/geometry` | window size and position | primary-screen centered | `_restore_geometry` | `closeEvent` |
 | `editor/font_point_size` | notepad font size (pt) | `12` | `MainWindow.__init__` | `_adjust_font` |
-| `window/frameless` | title bar hidden (via `FramelessWindow.set_frameless`) | `True` (hidden) | `_restore_window_chrome` | `/window-title` (`_toggle_title`) |
-| `window/opacity` | window opacity, percent (clamped 10–100) | `100` (opaque) | `_restore_window_chrome` | `/window-opacity` (`_set_opacity`) |
+| `window/frameless` | title bar hidden (via `FramelessWindow.set_frameless`) | `True` (hidden) | `WindowChrome.restore` | `/window-title` (`WindowChrome.toggle_title`) |
+| `window/on_top` | keep calculator above other windows | `False` (off) | `WindowChrome.restore` | `/window-on-top` (`WindowChrome.set_on_top`) |
+| `window/opacity` | window opacity, percent (clamped 10–100) | `100` (opaque) | `WindowChrome.restore` | `/window-opacity` (`WindowChrome.set_opacity`) |
 | `window/bg_color` | pane background, hex (`#rrggbb`) | unset → Qt palette | `_restore_colors` | `/window-background-color`, `/window-theme` |
 | `window/font_color` | pane text color, hex (`#rrggbb`) | unset → Qt palette | `_restore_colors` | `/window-font-color`, `/window-theme` |
 | `window/margin` | editor text margin, px (clamped 0–200) | `8` | `EditorPrefs.restore_margin` | `/window-margin` (`EditorPrefs.set_margin`) |
@@ -26,8 +27,8 @@ registry under `HKEY_CURRENT_USER\Software\BenjaminKobjolke\FastCalculator`.
 | `currency/rates` | validated cached ECB rates as JSON | unset | `CurrencyPrefs` when enabled | successful ECB fetch |
 | `currency/date` | publication date of the cached ECB rates | unset | stored with the cache | successful ECB fetch |
 
-Keys are read/written in `gui/main_window.py`, `gui/currency_prefs.py`, `gui/window_prefs.py`
-(`EditorPrefs`: margin, rounding) and `gui/window_appearance.py`
+Keys are read/written in `gui/main_window.py`, `gui/window_chrome.py`, `gui/currency_prefs.py`,
+`gui/window_prefs.py` (`EditorPrefs`: margin, rounding) and `gui/window_appearance.py`
 (`Appearance`: colors, themes). Opacity is clamped to
 **10–100** (`clamp_opacity`, `gui/window_limits.py`) so the window can never
 become fully invisible — a frameless, transparent window would be unrecoverable.
@@ -52,4 +53,4 @@ large fonts never clip the results.
 - `/clear` empties the document, which saves an empty string — the cleared
   state persists.
 
-See `docs/commands.md` for the `/window-opacity` and `/window-title` commands.
+See `docs/commands.md` for the `/window-opacity`, `/window-on-top` and `/window-title` commands.
