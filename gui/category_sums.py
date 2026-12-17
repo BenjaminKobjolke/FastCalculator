@@ -2,11 +2,10 @@
 
 from __future__ import annotations
 
-import ast
-
 from engine.category_references import canonical_category
 from engine.errors import IncompatibleUnitsError
-from engine.units import Quantity, apply_binop, dimensionless
+from engine.units import Quantity, dimensionless
+from gui.quantity_total import QuantityTotal
 
 CATEGORY_UNIT_CONFLICT = "category-unit-conflict"
 
@@ -15,25 +14,22 @@ class CategorySums:
     """Keep labeled quantities across blank lines for category lookups."""
 
     def __init__(self) -> None:
-        self._quantities: dict[str, Quantity] = {}
-        self._conflicts: set[str] = set()
+        self._totals: dict[str, QuantityTotal] = {}
 
     def lookup(self, label: str) -> Quantity:
         key = canonical_category(label)
-        if key in self._conflicts:
+        total = self._totals.get(key)
+        if total is not None and total.conflicted:
             raise IncompatibleUnitsError(CATEGORY_UNIT_CONFLICT)
-        return self._quantities.get(key, dimensionless(0.0))
+        return total.quantity if total is not None else dimensionless(0.0)
 
-    def add(self, label: str, quantity: Quantity) -> None:
+    def display_label(self, label: str) -> str | None:
+        """Return the common display-only label among matching source rows."""
+        total = self._totals.get(canonical_category(label))
+        return total.display_label if total is not None and not total.conflicted else None
+
+    def add(
+        self, label: str, quantity: Quantity, display_label: str | None = None
+    ) -> None:
         key = canonical_category(label)
-        if key in self._conflicts:
-            return
-        previous = self._quantities.get(key)
-        if previous is None:
-            self._quantities[key] = quantity
-            return
-        try:
-            self._quantities[key] = apply_binop(ast.Add, previous, quantity)
-        except IncompatibleUnitsError:
-            self._conflicts.add(key)
-            self._quantities.pop(key, None)
+        self._totals.setdefault(key, QuantityTotal()).add(quantity, display_label)

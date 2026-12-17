@@ -33,7 +33,8 @@ def evaluate_document(
 
     Ordinary quantities add to the group total, continuations replace it, and
     statistic or `$prev` expressions only update the previous result unless they
-    are also a running-total continuation.
+    are also a running-total continuation. Category readouts never contribute,
+    not even as a continuation.
     """
     scope: Scope = {}
     scope.update(currency_scope(rates or {}))
@@ -108,10 +109,27 @@ def evaluate_document(
             previous = result.quantity
             label, _ = split_label_and_expression(line)
             if label and not result.summary and result.contributes_to_total:
-                categories.add(label, result.quantity)
+                categories.add(
+                    label,
+                    result.quantity,
+                    result.unit if result.kind is None else None,
+                )
+            if (
+                result.category_references
+                and result.kind is None
+                and result.unit is None
+            ):
+                display_labels = {
+                    categories.display_label(category)
+                    for category in result.category_references
+                }
+                if len(display_labels) == 1:
+                    result = replace(result, unit=next(iter(display_labels)))
+                results[-1] = result
             derived_readout = result.summary or uses_inline_var(line, "prev")
             if (
                 total_readout
+                or result.category_references
                 or not result.contributes_to_total
                 or (derived_readout and not result.continued)
             ):

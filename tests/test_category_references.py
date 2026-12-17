@@ -1,3 +1,5 @@
+import pytest
+
 from engine.category_references import parse_category_references
 from engine.preprocess import normalize
 from gui.document_evaluator import evaluate_document
@@ -8,6 +10,22 @@ from gui.syntax import tokenize
 def test_parses_bare_and_quoted_category_names() -> None:
     refs = parse_category_references('400 - $sum(Food) + $sum("Car payment")')
     assert [ref.label for ref in refs] == ["Food", "Car payment"]
+
+
+def test_category_parser_handles_escaped_quotes_and_casefolding():
+    refs = parse_category_references('$sum(" Owner\\"s\\\\ share ")')
+    assert refs[0].label == 'Owner"s\\ share'
+
+
+def test_malformed_category_calls_are_rejected():
+    for expression in (
+        "$sum()",
+        '$sum("")',
+        '$sum("unfinished)',
+        "$sum(Food;Fuel)",
+        "$sum(Food + Fuel)",
+    ):
+        assert not evaluate_document(expression)[0].success
 
 
 def test_quoted_text_is_preserved_as_a_protected_span() -> None:
@@ -53,3 +71,45 @@ def test_category_label_and_quoted_digits_do_not_add_mathematical_precision():
     style = inherited_styles(lines, results)[-1]
     assert style is not None
     assert style.places == 1
+
+
+def test_category_units_conflict_per_label_and_recover_after_document_edit():
+    conflicted = evaluate_document("Food: 5 km\nFood: 20 min\n$sum(Food)")
+    assert conflicted[-1].error == "category-unit-conflict"
+    assert conflicted[2].error == "category-unit-conflict"
+    recovered = evaluate_document("Food: 5 km\nFood: 500 m\n$sum(Food)")
+    assert recovered[-1].success
+    assert recovered[-1].value == 5500
+    assert recovered[-1].unit == "m"
+
+
+def test_category_readouts_do_not_count_assignments_or_subtotals():
+    results = evaluate_document("Food: 10\nsummary = $sum(Food)\nFood: 5\n$sum(Food)\n$sum")
+    assert results[1].value == 10
+    assert results[3].value == 15
+    assert results[4].value == 15
+
+
+def test_multiple_category_styles_merge_in_document_order():
+    lines = ["Food: 1.20", "Fuel: 2,3", '$sum(Fuel) + $sum(Food)']
+    results = evaluate_document("\n".join(lines))
+    style = inherited_styles(lines, results)[-1]
+    assert style is not None
+    assert style.sep == ","
+    assert style.places == 2
+
+
+@pytest.mark.parametrize(
+    "readout", ["$sum(Food) + $sum", "x = $sum(Food) + $sum", "- $sum(Food)"]
+)
+def test_category_readout_never_replaces_the_running_total(readout: str) -> None:
+    results = evaluate_document(f"Food: 10\n5\n{readout}\n$sum + 0\n\nFood: 1\n$sum(Food)")
+    assert results[2].success
+    assert results[3].value == 15
+    assert results[-1].value == 11
+
+
+def test_quoted_total_token_is_a_category_name_not_a_grand_total() -> None:
+    results = evaluate_document('5 km\n\n20 min\n\n$total: 3\n$sum("$total")')
+    assert results[-1].success
+    assert results[-1].value == 3

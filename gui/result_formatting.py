@@ -42,6 +42,7 @@ def inherited_styles(
     styles: list[Style | None] = []
     assignment_styles: dict[str, Style | None] = {}
     category_styles: dict[str, Style] = {}
+    category_order: dict[str, int] = {}
     current = _PLAIN_STYLE
     current_counted = _PLAIN_STYLE
     current_has_counted_style = False
@@ -64,7 +65,11 @@ def inherited_styles(
             previous,
         )
         if result is not None and result.category_references:
-            for category in result.category_references:
+            ordered_categories = sorted(
+                result.category_references,
+                key=lambda category: category_order.get(canonical_category(category), -1),
+            )
+            for category in ordered_categories:
                 category_style = category_styles.get(canonical_category(category))
                 if category_style is not None:
                     source_style = (
@@ -110,6 +115,7 @@ def inherited_styles(
                 label, _ = split_label_and_expression(line)
                 if label:
                     key = canonical_category(label)
+                    category_order.setdefault(key, index)
                     category_styles[key] = (
                         effective_result_style
                         if key not in category_styles
