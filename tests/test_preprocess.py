@@ -3,6 +3,7 @@ from engine.preprocess import (
     has_inline_var,
     normalize,
     split_assignment,
+    starts_with_binary_op,
     strip_label,
     strip_unknown_words,
     uses_german_comparison,
@@ -118,6 +119,30 @@ def test_strip_label_leaves_plain_and_numeric() -> None:
     assert strip_label("5 + 5") == "5 + 5"
     assert strip_label("12:30") == "12:30"  # no letter -> not a label
     assert strip_label("Notes:") == "Notes:"  # nothing after the colon
+
+
+def test_digit_ending_label_requires_whitespace_after_colon() -> None:
+    for line, expr in (
+        ("Paycheck 1: 1000", "1000"),
+        ("Week 1: 50", "50"),
+        ("Car payment 2: 50", "50"),
+        ("  Paycheck 1:   1000", "1000"),
+        ("Paycheck 1:\t1000", "1000"),
+        ("Run 1: 50:00", "50:00"),
+    ):
+        assert strip_label(line) == expr
+
+    for line in (
+        "Paycheck 1:1000", "12:30", "12: 30", "50:00 / 10 km",
+        "10 km / 50:00", "Notes:",
+    ):
+        assert strip_label(line) == line
+    assert strip_label("Price: 5") == "5"
+    assert strip_label("Week 1 : 50") == "50"
+    assert strip_label("Paycheck (1): 1000") == "1000"
+    assert strip_label("1st paycheck: 1000") == "1000"
+
+    assert starts_with_binary_op("Step 1: - 50")
 
 
 def test_strip_unknown_words_drops_units_attached_to_values() -> None:

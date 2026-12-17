@@ -156,6 +156,10 @@ def test_leading_operator_inherits_group_decimal_style() -> None:
     assert out == ["2000,00", "1500,00"]
 
 
+def test_numbered_continuation_label_inherits_decimal_style() -> None:
+    assert _formatted("2000,00\nStep 1: - 500") == ["2000,00", "1500,00"]
+
+
 def test_inline_line_inherits_group_decimal_style() -> None:
     # Euro is now a real unit, so the inline result retains its currency label.
     out = _formatted("Angebot: 2000,00 Euro\nDiscount: $sum - 35%")

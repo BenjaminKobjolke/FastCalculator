@@ -10,8 +10,15 @@ unit through arithmetic; the result is shown in the natural unit.
 marathon * 5:00 /km       -> 3:30:58
 45:00 / 5:00 /km          -> 9 km
 10 km / 50:00             -> 12 km/h         (distance ÷ time = speed)
+Run 1: 50:00              -> 50:00           (numbered label before a time)
+Run 1: 50:00 / 10 km      -> 5:00 /km
+Run 1: 10 km / 50:00      -> 12 km/h
 10 km in mi               -> 6.214 mi
 ```
+
+A numbered label such as `Run 1` needs whitespace after its colon. The time
+inside the expression stays compact, so `Run 1: 50:00` separates the label
+colon from the `mm:ss` time literal.
 
 ## Distances
 

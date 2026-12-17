@@ -55,14 +55,14 @@ _WORD_PATTERN = re.compile(
     re.IGNORECASE,
 )
 
-# A leading "Label:" prefix. The label must contain a letter (so "12:30" is left
-# alone, not read as label "12" + expr "30") and no colon of its own. The colon
-# must not be digit-preceded, so a time literal like "50:00" (and the "50:00" in
-# "10 km / 50:00", where the letters of "km" would otherwise satisfy the letter
-# rule) is left for the time step, not misread as a label. The `lambda` guard
-# stops "lambda: 1" being read as label "lambda" + expr "1" — it stays a lambda
-# so the walker rejects it (the walker guards everything else too).
-_LABEL_RE = re.compile(r"^\s*(?!lambda\b)[^:]*[A-Za-z][^:]*(?<!\d):\s*(.+)$")
+# A leading "Label:" prefix must contain a letter and no earlier colon. A colon
+# after a digit separates a label only when whitespace follows it, preserving
+# compact times such as "50:00" (including after text, as in "10 km / 50:00").
+# The `lambda` guard keeps lambda expressions for the evaluator's security checks.
+_LABEL_RE = re.compile(
+    r"^\s*(?!lambda\b)[^:]*[A-Za-z][^:]*"
+    r"(?:(?<!\d):|(?<=\d):(?=\s))\s*(.+)$"
+)
 # Identifiers, plus currency symbols so "5 €" is dropped/labelled like "5 Watt".
 _IDENT = r"[A-Za-z_]\w*|[€$£¥]"
 _IDENT_RE = re.compile(_IDENT)

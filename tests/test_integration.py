@@ -34,6 +34,19 @@ def test_lines_produce_expected_values(line: str, expected: float) -> None:
     assert math.isclose(r.value, expected)
 
 
+def test_numbered_budget_and_running_labels_render() -> None:
+    budget = "Paycheck 1: 1000\nPaycheck 2: 1000\nSide job: 300\n"
+    results = evaluate_document(budget)
+    assert pane_texts(budget.split("\n"), results, currency_hint="") == [
+        "1000", "1000", "300", "2300"
+    ]
+    running = ["Run 1: 50:00", "Run 1: 50:00 / 10 km", "Run 1: 10 km / 50:00"]
+    rendered = evaluate_document("\n".join(running))
+    assert pane_texts(running, rendered, currency_hint="") == [
+        "50:00", "5:00 /km", "12 km/h"
+    ]
+
+
 def test_mass_units_are_physical_quantities() -> None:
     r = evaluate("5 kg + 5 kg", {})
     assert r.value == 10 and r.kind == "mass" and r.unit == "kg"

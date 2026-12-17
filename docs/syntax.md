@@ -221,11 +221,13 @@ Any words followed by a colon are a label:
 Price: 5 + 5          -> 10
 Tax: 100 * 1,19       -> 119,00
 Sum: 3 + 4 + 5        -> 12
+Paycheck 1: 1000      -> 1000
 ```
 
-The label must contain a letter and its colon must not follow a digit, so a time
-literal like `12:30` (and the `50:00` in `10 km / 50:00`) is **not** read as a
-label — it stays a time. See [running.md](running.md).
+The label must contain a letter. When it ends in a digit, whitespace must follow
+the colon: `Paycheck 1: 1000` is a label, while `Paycheck 1:1000` is not. This
+keeps compact times such as `12:30` and `10 km / 50:00` intact. See
+[running.md](running.md).
 
 ### Trailing / unit text
 

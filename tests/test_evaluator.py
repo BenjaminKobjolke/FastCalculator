@@ -99,6 +99,18 @@ def test_colon_label_prefix() -> None:
     assert _val("Tax: 100 * 1,19") == 119
 
 
+def test_numbered_label_prefixes_and_assignment() -> None:
+    assert _val("Paycheck 1: 1000") == 1000
+    assert _val("Week 1: 50") == 50
+    assert _val("Car payment 2: 50") == 50
+    scope: Scope = {}
+    assert evaluate("Paycheck 1: x = 1000", scope).success
+    assert scope["x"] == 1000
+    assert not evaluate("lambda: 1", {}).success
+    assert not evaluate("lambda x1: 1", {}).success
+    assert not evaluate("Budget 1: __import__('os')", {}).success
+
+
 def test_trailing_unit_text() -> None:
     assert _val("5 + 5 apples") == 10
     assert _val("5 kg + 5 kg") == 10
