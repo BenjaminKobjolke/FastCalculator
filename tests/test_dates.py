@@ -1,0 +1,151 @@
+"""Pure calendar value models and calendar-day quantity behavior."""
+
+from __future__ import annotations
+
+import ast
+from collections.abc import Callable
+from datetime import date
+
+import pytest
+
+from engine.dates import (
+    CalendarOffset,
+    date_difference_days,
+    day_offset,
+    month_offset,
+    shift_date,
+)
+from engine.errors import IncompatibleUnitsError
+from engine import evaluate
+from engine.units import (
+    CALENDAR_DAY,
+    UNITS,
+    Quantity,
+    apply_binop,
+    convert,
+    render,
+    unit_quantity,
+)
+from gui.document_evaluator import evaluate_document
+
+
+@pytest.mark.parametrize(
+    ("start", "end", "expected"),
+    [
+        (date(2027, 3, 1), date(2027, 3, 1), 0),
+        (date(2027, 3, 1), date(2027, 3, 5), 4),
+        (date(2027, 3, 5), date(2027, 3, 1), -4),
+        (date.min, date.max, 3652058),
+    ],
+)
+def test_date_difference_is_signed_elapsed_calendar_days(
+    start: date, end: date, expected: int
+) -> None:
+    assert date_difference_days(start, end) == expected
+
+
+@pytest.mark.parametrize(
+    ("start", "offset", "expected"),
+    [
+        (date(2027, 1, 31), month_offset(1), date(2027, 2, 28)),
+        (date(2028, 1, 31), month_offset(1), date(2028, 2, 29)),
+        (date(2028, 2, 29), month_offset(12), date(2029, 2, 28)),
+        (date(2027, 1, 31), month_offset(-1), date(2026, 12, 31)),
+        (date(2027, 1, 31), month_offset(2), date(2027, 3, 31)),
+        (
+            date(2027, 1, 31),
+            month_offset(1) + day_offset(1),
+            date(2027, 3, 1),
+        ),
+    ],
+)
+def test_month_shifts_clamp_then_apply_days(
+    start: date, offset: CalendarOffset, expected: date
+) -> None:
+    assert shift_date(start, offset) == expected
+
+
+def test_successive_month_shifts_start_from_clamped_date() -> None:
+    january_31 = date(2027, 1, 31)
+
+    assert shift_date(shift_date(january_31, month_offset(1)), month_offset(1)) == date(
+        2027, 3, 28
+    )
+    assert shift_date(january_31, month_offset(2)) == date(2027, 3, 31)
+
+
+@pytest.mark.parametrize(
+    "factory_call",
+    [
+        lambda: month_offset(1.5),
+        lambda: month_offset(float("inf")),
+        lambda: month_offset(float("nan")),
+        lambda: day_offset(0.5),
+        lambda: day_offset(float("-inf")),
+    ],
+)
+def test_calendar_offsets_require_finite_integral_values(
+    factory_call: Callable[[], CalendarOffset],
+) -> None:
+    with pytest.raises(ValueError):
+        factory_call()
+
+
+def test_calendar_offset_arithmetic_and_bounds() -> None:
+    offset = month_offset(1) + day_offset(2)
+
+    assert offset - day_offset(1) == CalendarOffset(months=1, days=1)
+    assert -offset == CalendarOffset(months=-1, days=-2)
+    assert shift_date(date.min, day_offset(-1)) is None
+    assert shift_date(date.max, day_offset(1)) is None
+
+
+@pytest.mark.parametrize(
+    ("expression", "expected", "unit"),
+    [
+        ("2 days", 2.0, "days"),
+        ("1 day + 2 days", 3.0, "days"),
+        ("1 week + 7 days", 14.0, "days"),
+        ("2 Wochen", 2.0, "weeks"),
+        ("3 Tage", 3.0, "days"),
+        ("14 days in weeks", 2.0, "weeks"),
+    ],
+)
+def test_day_and_week_units_evaluate_and_convert(
+    expression: str, expected: float, unit: str
+) -> None:
+    result = evaluate(expression, {})
+
+    assert result.success and result.value == pytest.approx(expected)
+    assert result.kind == "calendar-days" and result.unit == unit
+
+
+def test_calendar_day_quantity_algebra_and_conversion() -> None:
+    one_day = unit_quantity(UNITS["day"])
+    one_week = unit_quantity(UNITS["week"])
+
+    assert one_day.dim == one_week.dim == CALENDAR_DAY
+    assert apply_binop(ast.Add, one_day, one_week).mag == 8
+    assert render(convert(one_week, one_day)) == (7.0, "calendar-days", "days")
+
+
+@pytest.mark.parametrize(
+    "expression", ["1 day + 1 h", "1 day + 1 eur", "1 day + 1"]
+)
+def test_calendar_days_reject_elapsed_time_money_and_plain_numbers(
+    expression: str,
+) -> None:
+    assert not evaluate(expression, {}).success
+
+
+def test_calendar_day_totals_are_independent_of_other_dimensions() -> None:
+    results = evaluate_document("1 day\n1 week\n")
+
+    assert results[-1].quantity == Quantity(8.0, CALENDAR_DAY, UNITS["week"])
+    assert results[-1].kind == "calendar-days"
+
+
+def test_day_and_week_names_stay_reserved_for_assignments() -> None:
+    for alias in ("day", "days", "week", "weeks", "Tag", "Tage", "Woche", "Wochen"):
+        assert not evaluate(f"{alias} = 3", {}).success
+

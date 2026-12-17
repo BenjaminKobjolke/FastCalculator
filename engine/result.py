@@ -6,8 +6,10 @@ Crossing the engine->GUI boundary as a typed object, never a bag-of-keys dict.
 from __future__ import annotations
 
 from dataclasses import dataclass
+from datetime import date
 
 from .units import Quantity, render
+from .dates import CalendarOffset
 
 
 @dataclass(frozen=True)
@@ -48,6 +50,8 @@ class EvalResult:
     statistic: str | None = None
     contributes_to_total: bool = True
     referenced_names: tuple[str, ...] = ()
+    calendar_date: date | None = None
+    calendar_offset: CalendarOffset | None = None
 
     @classmethod
     def ok(cls, value: float, assigned_name: str | None = None) -> EvalResult:

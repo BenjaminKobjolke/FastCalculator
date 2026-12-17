@@ -1,7 +1,7 @@
 """Unit/dimension-tracking value type for the calculator engine.
 
 Pure stdlib, no GUI. A `Quantity` carries a magnitude in *canonical base units*
-(meter, second, kilogram, euro) plus a four-part dimension. Plain numbers are
+(meter, second, kilogram, euro, calendar day) plus a five-part dimension. Plain numbers are
 dimensionless quantities that compare numerically equal to a `float`, so the
 engine and its callers keep working as if values were still floats.
 
@@ -21,15 +21,16 @@ from dataclasses import dataclass
 
 from .errors import IncompatibleUnitsError, UnsafeExpressionError
 
-# Dimension = integer exponents over length, time, mass and money.
-Dim = tuple[int, int, int, int]
-DIMLESS: Dim = (0, 0, 0, 0)
-LENGTH: Dim = (1, 0, 0, 0)
-TIME: Dim = (0, 1, 0, 0)
-MASS: Dim = (0, 0, 1, 0)
-MONEY: Dim = (0, 0, 0, 1)
-SPEED: Dim = (1, -1, 0, 0)  # length / time
-PACE: Dim = (-1, 1, 0, 0)  # time / length
+# Dimension = integer exponents over length, time, mass, money and calendar days.
+Dim = tuple[int, int, int, int, int]
+DIMLESS: Dim = (0, 0, 0, 0, 0)
+LENGTH: Dim = (1, 0, 0, 0, 0)
+TIME: Dim = (0, 1, 0, 0, 0)
+MASS: Dim = (0, 0, 1, 0, 0)
+MONEY: Dim = (0, 0, 0, 1, 0)
+CALENDAR_DAY: Dim = (0, 0, 0, 0, 1)
+SPEED: Dim = (1, -1, 0, 0, 0)  # length / time
+PACE: Dim = (-1, 1, 0, 0, 0)  # time / length
 
 
 @dataclass(frozen=True)
@@ -69,6 +70,9 @@ UNITS: dict[str, Unit] = {
     "s": Unit("s", 1.0, TIME, "time"),
     "min": Unit("min", 60.0, TIME, "time"),  # dual role: also the min() function (Call)
     "h": Unit("h", 3600.0, TIME, "time"),
+    # calendar duration (canonical: day); intentionally separate from seconds
+    "day": Unit("days", 1.0, CALENDAR_DAY, "calendar-days"),
+    "week": Unit("weeks", 7.0, CALENDAR_DAY, "calendar-days"),
     # speed (canonical: m/s) — input words and conversion targets
     "kmh": Unit("km/h", 1000.0 / 3600.0, SPEED, "speed"),
     "mph": Unit("mph", 1609.344 / 3600.0, SPEED, "speed"),

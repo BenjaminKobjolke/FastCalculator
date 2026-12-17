@@ -36,6 +36,7 @@ import re
 from dataclasses import dataclass
 
 from .currency import CURRENCY_CODES, currency_name, rewrite_currency_amounts
+from .date_preprocess import rewrite_dates
 from .inline import INLINE_VARS, scope_key
 from .numbers import expand_magnitudes, strip_grouping
 from .phrases import rewrite_percent_phrases
@@ -275,6 +276,7 @@ def normalize(expr: str) -> str:
     otherwise destroy the ",89" of "34.234,89", and before `';' -> ','`, or
     "min(1;234;567)" would look like a grouped English number.
     """
+    expr = rewrite_dates(expr)
     expr = _DOLLAR_RE.sub(lambda m: scope_key(m.group(1).lower()), expr)
     expr = rewrite_radix_literals(expr)
     expr = expand_magnitudes(strip_grouping(expr))

@@ -6,7 +6,14 @@ The maps are shared data for preprocessing; unit values and dimensions live in
 
 from __future__ import annotations
 
+from .dates import CALENDAR_UNIT_ALIASES
+
+_DAY_WEEK_ALIASES = {
+    word: unit for word, unit in CALENDAR_UNIT_ALIASES.items() if unit in {"day", "week"}
+}
+
 UNIT_ALIASES: dict[str, str] = {
+    **_DAY_WEEK_ALIASES,
     "km/h": "kmh",
     "m/s": "_speed_m_s",
     "km/s": "_speed_km_s",
