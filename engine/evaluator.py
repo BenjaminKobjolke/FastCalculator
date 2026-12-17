@@ -142,7 +142,7 @@ def evaluate(
                 statistic=statistic_names.get(direct_statistic) if direct_statistic else None,
                 contributes_to_total=not percent_ratio,
             )
-            return replace(result, referenced_names=referenced_names)
+            return replace(result, referenced_names=referenced_names, category_references=tuple(ref.label for ref in category_refs))
 
         if as_percent:
             if value.dim != DIMLESS:
@@ -157,7 +157,7 @@ def evaluate(
                 statistic=statistic_names.get(direct_statistic) if direct_statistic else None,
                 contributes_to_total=not percent_ratio,
             )
-            return replace(result, referenced_names=referenced_names)
+            return replace(result, referenced_names=referenced_names, category_references=tuple(ref.label for ref in category_refs))
 
         if name is not None:
             scope[name] = value
@@ -169,7 +169,7 @@ def evaluate(
                 summary=summary,
                 statistic=statistic_names.get(direct_statistic) if direct_statistic else None,
             )
-            return replace(result, referenced_names=referenced_names)
+            return replace(result, referenced_names=referenced_names, category_references=tuple(ref.label for ref in category_refs))
         result = EvalResult.from_quantity(
             value,
             assigned_name=name,
@@ -178,7 +178,7 @@ def evaluate(
             summary=summary,
             statistic=statistic_names.get(direct_statistic) if direct_statistic else None,
         )
-        return replace(result, referenced_names=referenced_names)
+        return replace(result, referenced_names=referenced_names, category_references=tuple(ref.label for ref in category_refs))
     except EmptyLineError:
         return EvalResult.fail("empty")
     except ZeroDivisionError:

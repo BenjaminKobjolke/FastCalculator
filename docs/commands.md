@@ -165,3 +165,5 @@ value (`price = 20 = 20`).
   it keeps the window a normal native window and zeroes the non-client area in the
   `WM_NCCALCSIZE` message, so Windows still snaps and moves it. Non-Windows
   platforms fall back to `FramelessWindowHint`.
+
+Category readouts such as ``$sum(Food)`` can be copied with `/copy` and `/copy-last` using the same inherited decimal formatting as the results pane.

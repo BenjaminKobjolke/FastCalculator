@@ -37,6 +37,7 @@ import re
 from dataclasses import dataclass
 
 from .currency import CURRENCY_CODES, currency_name, rewrite_currency_amounts
+from .category_references import parse_category_references
 from .date_preprocess import restore_date_tokens, rewrite_dates
 from .inline import INLINE_VARS, scope_key
 from .line_syntax import split_assignment, strip_label
@@ -247,6 +248,15 @@ def normalize(expr: str, *, date_tokens: dict[str, str] | None = None) -> str:
     "min(1;234;567)" would look like a grouped English number.
     """
     protected: dict[str, str] = {} if date_tokens is None else date_tokens
+    category_tokens: dict[str, str] = {}
+    try:
+        references = parse_category_references(expr)
+    except ValueError:
+        references = ()
+    for index, reference in reversed(list(enumerate(references))):
+        token = f"_category_literal_{index}"
+        category_tokens[token] = expr[reference.start:reference.end]
+        expr = expr[:reference.start] + token + expr[reference.end:]
     expr = rewrite_dates(expr, protected)
     expr = _DOLLAR_RE.sub(lambda m: scope_key(m.group(1).lower()), expr)
     expr = rewrite_radix_literals(expr)
@@ -266,4 +276,6 @@ def normalize(expr: str, *, date_tokens: dict[str, str] | None = None) -> str:
     expr = _WORD_PATTERN.sub(lambda m: _WORD_LOOKUP[m.group(0).lower()], expr)
     expr = expr.replace("^", "**")
     expr = _MULTISPACE_RE.sub(" ", expr).strip()
+    for token, literal in category_tokens.items():
+        expr = expr.replace(token, literal)
     return restore_date_tokens(expr, protected) if date_tokens is None else expr

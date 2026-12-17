@@ -13,6 +13,8 @@ from engine.inline import scope_key
 from engine.inline_usage import uses_inline_var
 from engine.numbers import expand_magnitudes, grouping_separator, strip_grouping
 from engine.preprocess import has_inline_var, starts_with_binary_op
+from engine.category_references import canonical_category, parse_category_references
+from engine.line_syntax import split_label_and_expression
 
 
 class Style(NamedTuple):
@@ -39,6 +41,7 @@ def inherited_styles(
     """
     styles: list[Style | None] = []
     assignment_styles: dict[str, Style | None] = {}
+    category_styles: dict[str, Style] = {}
     current = _PLAIN_STYLE
     current_counted = _PLAIN_STYLE
     current_has_counted_style = False
@@ -60,6 +63,15 @@ def inherited_styles(
             completed,
             previous,
         )
+        if result is not None and result.category_references:
+            for category in result.category_references:
+                category_style = category_styles.get(canonical_category(category))
+                if category_style is not None:
+                    source_style = (
+                        category_style
+                        if source_style is None
+                        else _merge_style(source_style, category_style)
+                    )
         effective = input_style if input_style.places is not None else source_style
         if input_style.places is None and source_style is None:
             if blank:
@@ -95,6 +107,14 @@ def inherited_styles(
                 current = _merge_style(current, effective_result_style)
                 current_counted = _merge_style(current_counted, effective_result_style)
                 current_has_counted_style = True
+                label, _ = split_label_and_expression(line)
+                if label:
+                    key = canonical_category(label)
+                    category_styles[key] = (
+                        effective_result_style
+                        if key not in category_styles
+                        else _merge_style(category_styles[key], effective_result_style)
+                    )
     return styles
 
 
@@ -199,7 +219,18 @@ def _plain_number(value: float, max_decimals: int | None) -> str:
 def _input_decimal_style(line: str | None) -> Style:
     if not line:
         return _PLAIN_STYLE
-    text = expand_magnitudes(strip_grouping(line))
+    _, expression = split_label_and_expression(line)
+    try:
+        references = parse_category_references(expression)
+    except ValueError:
+        references = ()
+    for index, reference in reversed(list(enumerate(references))):
+        expression = (
+            expression[: reference.start]
+            + f"_category_literal_{index}"
+            + expression[reference.end :]
+        )
+    text = expand_magnitudes(strip_grouping(expression))
     decimals = list(_INPUT_DECIMAL_RE.finditer(text))
     amounts = [match for match in decimals if not _RATE_SUFFIX_RE.match(text, match.end())]
     places = max((len(match.group(2)) for match in amounts), default=None)

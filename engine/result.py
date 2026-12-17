@@ -50,6 +50,7 @@ class EvalResult:
     statistic: str | None = None
     contributes_to_total: bool = True
     referenced_names: tuple[str, ...] = ()
+    category_references: tuple[str, ...] = ()
     calendar_date: date | None = None
     calendar_offset: CalendarOffset | None = None
 

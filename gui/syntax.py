@@ -16,6 +16,7 @@ from engine.dates import CALENDAR_UNIT_ALIASES, RELATIVE_DATE_NAMES
 from engine.functions import CONSTANTS, FUNCTIONS
 from engine.radix import RADIX_LITERAL_PATTERN
 from engine.numbers import MAGNITUDE_PATTERN
+from engine.category_references import parse_category_references
 from engine.units import UNITS
 from engine.words import PERCENT_WORDS, REVERSE_PERCENT_PHRASES, WORD_OPERATORS
 
@@ -73,6 +74,12 @@ def tokenize(line: str) -> list[tuple[int, int, str]]:
     if line.lstrip().startswith("/"):
         return []
     spans: list[tuple[int, int, str]] = []
+    try:
+        references = parse_category_references(line)
+    except ValueError:
+        references = ()
+    protected = tuple((ref.start, ref.end) for ref in references)
+    spans.extend((start, end - start, "inline") for start, end in protected)
     reverse_words = {
         (match.start() + context.start(), match.end() + context.start())
         for context in _REVERSE_CONTEXT_RE.finditer(line)
@@ -81,6 +88,8 @@ def tokenize(line: str) -> list[tuple[int, int, str]]:
     }
     percent_end: int | None = None
     for m in _TOKEN_RE.finditer(line):
+        if any(start <= m.start() < end for start, end in protected):
+            continue
         kind = m.lastgroup
         if kind == "symop":
             category = "operator"
