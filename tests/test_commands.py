@@ -213,7 +213,17 @@ def test_suggest_syntax_color_family() -> None:
 
 
 def test_suggest_inline_variable() -> None:
-    assert suggest("$") == ["$sum", "$prev", "$avg", "$min", "$max", "$count", "$median", "$stdev"]
+    assert suggest("$") == [
+        "$sum",
+        "$prev",
+        "$avg",
+        "$min",
+        "$max",
+        "$count",
+        "$median",
+        "$stdev",
+        "$total",
+    ]
     assert suggest("$su") == ["$sum"]
     assert suggest("$SUM") == ["$sum"]  # case-insensitive
 

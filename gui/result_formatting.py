@@ -1,0 +1,171 @@
+"""Qt-free result formatting and document style inheritance."""
+
+from __future__ import annotations
+
+import re
+from collections.abc import Sequence
+from typing import NamedTuple
+
+from engine import EvalResult
+from engine.inline_usage import uses_inline_var
+from engine.numbers import grouping_separator, strip_grouping
+from engine.preprocess import has_inline_var, starts_with_binary_op
+
+
+class Style(NamedTuple):
+    """How a line writes numbers, so its result can be written the same way."""
+
+    sep: str
+    places: int | None
+    grouped: bool
+
+
+_PLAIN_STYLE = Style(".", None, False)
+_INPUT_DECIMAL_RE = re.compile(r"\d+([.,])(\d+)")
+_THOUSANDS_RE = re.compile(r"(?<=\d)(?=(?:\d{3})+$)")
+
+
+def inherited_styles(
+    lines: list[str], results: Sequence[EvalResult] | None = None
+) -> list[Style | None]:
+    """Return each line's inherited style from its current or completed groups.
+
+    Current-group formatting keeps the existing input-based behavior. Completed
+    group formatting records only successful quantity contributors, excluding
+    failed lines, comparisons, statistics and direct `$total` readouts.
+    """
+    styles: list[Style | None] = []
+    current = _PLAIN_STYLE
+    current_counted = _PLAIN_STYLE
+    current_has_counted_style = False
+    completed = _PLAIN_STYLE
+    for index, line in enumerate(lines):
+        style = _input_decimal_style(line)
+        blank = not line.strip()
+        total_readout = uses_inline_var(line, "total")
+        inherits = blank or has_inline_var(line) or starts_with_binary_op(line)
+        inherited = completed if total_readout else current
+        if style.places is None and inherited.places is not None and (inherits or total_readout):
+            styles.append(inherited)
+        else:
+            styles.append(None)
+        if blank:
+            if current_has_counted_style:
+                completed = _merge_style(completed, current_counted)
+            current = _PLAIN_STYLE
+            current_counted = _PLAIN_STYLE
+            current_has_counted_style = False
+            continue
+        if style.places is not None and not total_readout:
+            current = _merge_style(current, style)
+        if _is_counted_contributor(index, total_readout, results):
+            if style.places is not None:
+                current_counted = _merge_style(current_counted, style)
+                current_has_counted_style = True
+    return styles
+
+
+def _is_counted_contributor(
+    index: int, total_readout: bool, results: Sequence[EvalResult] | None
+) -> bool:
+    if total_readout or results is None or index >= len(results):
+        return False
+    result = results[index]
+    return result.success and result.quantity is not None and not result.summary
+
+
+def _merge_style(existing: Style, latest: Style) -> Style:
+    """Keep the latest explicit separator and maximum decimal-place count."""
+    if latest.places is None:
+        return existing
+    return Style(latest.sep, max(existing.places or 0, latest.places), latest.grouped)
+
+
+def format_result(
+    result: EvalResult,
+    line: str | None = None,
+    inherited: Style | None = None,
+    max_decimals: int | None = None,
+) -> str:
+    """Render a result using explicit input decimals or its inherited style."""
+    if not result.success or result.value is None:
+        return ""
+    if result.kind == "bool":
+        return result.text or ""
+    if result.kind == "radix":
+        return result.text or ""
+    if result.kind == "time":
+        return _format_hms(result.value)
+    if result.kind == "pace":
+        return f"{_format_mmss(result.value)} {result.unit}"
+    if result.kind in ("distance", "speed", "mass"):
+        return f"{_format_quantity(result.value, line, inherited)} {result.unit}"
+    style = _input_decimal_style(line) if line else _PLAIN_STYLE
+    if style.places is None and inherited is not None:
+        style = inherited
+    places = style.places
+    if places is not None and max_decimals is not None:
+        places = min(places, max_decimals)
+    if places is None:
+        number = _format_number(result.value) if max_decimals is None else _format_capped(
+            result.value, max_decimals
+        )
+    else:
+        number = f"{result.value:.{places}f}".replace(".", style.sep)
+    number = _grouped(number, style)
+    return f"{number} {result.unit}" if result.unit is not None else number
+
+
+def _input_decimal_style(line: str | None) -> Style:
+    if not line:
+        return _PLAIN_STYLE
+    group_sep = grouping_separator(line)
+    if group_sep is None:
+        matches = _INPUT_DECIMAL_RE.findall(line)
+        if not matches:
+            return _PLAIN_STYLE
+        return Style(matches[0][0], max(len(frac) for _, frac in matches), False)
+    matches = _INPUT_DECIMAL_RE.findall(strip_grouping(line))
+    places = max((len(frac) for _, frac in matches), default=None)
+    return Style("," if group_sep == "." else ".", places, True)
+
+
+def _format_hms(seconds: float) -> str:
+    total = round(seconds)
+    hours, rem = divmod(total, 3600)
+    minutes, secs = divmod(rem, 60)
+    return f"{hours}:{minutes:02d}:{secs:02d}" if hours else f"{minutes}:{secs:02d}"
+
+
+def _format_mmss(seconds: float) -> str:
+    total = round(seconds)
+    minutes, secs = divmod(total, 60)
+    return f"{minutes}:{secs:02d}"
+
+
+def _format_quantity(value: float, line: str | None, inherited: Style | None) -> str:
+    style = _input_decimal_style(line)
+    if style.sep == "." and inherited is not None:
+        style = inherited
+    return _grouped(f"{value:.4g}".replace(".", style.sep), style)
+
+
+def _grouped(number: str, style: Style) -> str:
+    if not style.grouped or "e" in number:
+        return number
+    head, _, fraction = number.partition(style.sep)
+    head = _THOUSANDS_RE.sub("." if style.sep == "," else ",", head)
+    return f"{head}{style.sep}{fraction}" if fraction else head
+
+
+def _format_capped(value: float, max_decimals: int) -> str:
+    text = f"{value:.{max_decimals}f}"
+    if "." in text:
+        text = text.rstrip("0").rstrip(".")
+    return "0" if text == "-0" else text
+
+
+def _format_number(value: float) -> str:
+    if value == int(value) and abs(value) < 1e16:
+        return str(int(value))
+    return f"{value:.10g}"

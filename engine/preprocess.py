@@ -89,7 +89,10 @@ _PERCENT_WORD_RE = re.compile(
 # Inline `$`-variables ("$sum") -> their internal scope name ("_inline_sum").
 # Only defined names are rewritten; a stray "$foo" is left for ast.parse to
 # reject as an invalid expression.
-_DOLLAR_RE = re.compile(r"\$(" + "|".join(re.escape(n) for n in INLINE_VARS) + r")\b")
+_DOLLAR_RE = re.compile(
+    r"\$(" + "|".join(re.escape(n) for n in INLINE_VARS) + r")\b",
+    re.IGNORECASE,
+)
 # The German comparison phrase, checked on the *raw* line so the evaluator can
 # localize a true/false result before word rewriting erases the language.
 _GERMAN_COMPARE_RE = re.compile(r"\bist\s+gleich\b", re.IGNORECASE)
@@ -273,7 +276,7 @@ def normalize(expr: str) -> str:
     otherwise destroy the ",89" of "34.234,89", and before `';' -> ','`, or
     "min(1;234;567)" would look like a grouped English number.
     """
-    expr = _DOLLAR_RE.sub(lambda m: scope_key(m.group(1)), expr)
+    expr = _DOLLAR_RE.sub(lambda m: scope_key(m.group(1).lower()), expr)
     expr = rewrite_radix_literals(expr)
     expr = strip_grouping(expr)
     expr = _COMMA_DECIMAL_RE.sub(".", expr)

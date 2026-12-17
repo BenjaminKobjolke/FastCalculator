@@ -19,6 +19,7 @@ import gui.currency_prefs
 import gui.main_window
 import gui.window_appearance
 import gui.window_prefs
+from gui.i18n import set_language
 from gui.main_window import MainWindow
 
 
@@ -99,6 +100,26 @@ def test_on_top_preference_restores_after_recreating_main_window(
     finally:
         restored._save_timer.stop()
         restored.close()
+
+
+@pytest.mark.parametrize(
+    ("language", "hint"),
+    [
+        ("en", "Completed groups have incompatible units"),
+        ("de", "Abgeschlossene Gruppen haben inkompatible Einheiten"),
+    ],
+)
+def test_total_unit_conflict_is_localized_in_the_results_pane(
+    main_window: tuple[QApplication, MainWindow, QSettings], language: str, hint: str
+) -> None:
+    _, window, _ = main_window
+    set_language(language)
+    try:
+        window._input.setPlainText("5 km\n\n20 min\n\n$total")
+        rows = window._results.toPlainText().split("\n")
+        assert rows[-1] == hint
+    finally:
+        set_language("en")
 
 
 def test_native_windows_topmost_keeps_caption_and_resize_styles(

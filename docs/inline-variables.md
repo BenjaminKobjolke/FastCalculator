@@ -15,6 +15,7 @@ use it inside any expression.
 | `$count` | Number of contributing lines. |
 | `$median` | Median contributing value. |
 | `$stdev` | Population standard deviation (zero for one value). |
+| `$total` | Total of the final values in completed groups above this line. |
 
 Statistics describe successful quantity results above them. Summary lines do not
 change the running total or feed later statistics. Empty groups have no statistics;
@@ -87,6 +88,61 @@ What counts toward the total:
   both a leading-operator line (`- 4000`) and an explicit `$sum - 35%`. Adding
   either back would count the same money twice.
 
+### Grand total across completed groups
+
+`$total` adds the final quantity from every **completed, nonempty group**. A
+group is completed only when a blank line closes it; the final group at the end
+of the document is still open until a blank line is added. Unlike the visible
+blank-line subtotal, `$total` includes groups with just one contributing line.
+It also includes a group's final adjusted value, once:
+
+```
+Tea: 5 * 3
+
+Snacks: 7 * 5
+
+$total                 -> 50
+```
+
+An unfinished group does not count yet. With `10`, a blank line, then `20` and
+`$total`, the result is `10`; adding another blank line closes the `20` group
+and changes it to `30`. Repeated blank lines close empty groups and add nothing.
+With no completed groups `$total` is dimensionless zero. A completed group that
+sums to zero still counts, including its unit and decimal style.
+
+Adjustments and assignments contribute their resulting values as ordinary
+group lines. A direct `$total` expression is a readout: it does not change the
+current group's quantity, subtotal line count, labels or counted formatting,
+even when it also references `$sum` or assigns its value:
+
+```
+100
+$sum - 5%
+
+50
+- 5.00
+
+$total                 -> 140
+saved = $total         -> 140
+```
+
+Repeating `$total` or leaving blank lines after a readout never counts it again.
+The successful assignment above still stores `saved`, and the readout still
+updates `$prev`. Later lines that use `saved` contribute normally because only
+direct `$total` references are excluded; the value carries no special history.
+
+Completed groups use the same physical-unit addition rules as ordinary
+quantities. Compatible units and currencies are added by `Quantity`; if the
+completed groups have incompatible dimensions, every later `$total` readout
+shows an error until the document is edited to remove the mismatch. No partial
+total or stale assignment is returned, while unrelated calculations continue.
+
+`$total` inherits formatting from counted successful quantity lines in
+completed groups. The latest explicit decimal separator and grouping style win,
+while the largest decimal-place count is retained. A `$total` line's own
+decimals override inherited formatting. Unfinished groups, failures,
+comparisons, and readouts cannot change later `$total` formatting.
+
 ## Units
 
 The running total is **unit-aware**, so `$sum` (and leading-operator lines like
@@ -105,7 +161,7 @@ line rather than erroring, and plain-number groups behave exactly as before. See
 
 ## Formatting
 
-A `$`-variable line **inherits the decimal style of its group**. When the line
+A `$sum` or statistic line **inherits the decimal style of its current group**. When the line
 carries no decimals of its own, it borrows the separator and place-count of the
 lines above it, so a `,00` group keeps `,00` down through its total:
 
@@ -122,7 +178,8 @@ Rules:
 - A line with **its own decimals wins**: `$sum + 1,5` uses one place, not the
   group's two.
 - A group with **no decimals stays integer**: `$sum` over `10` / `20` is `30`.
-- A **blank line resets** the inherited style along with the total.
+- A **blank line resets** current-group style. `$total` instead uses counted
+  completed-group style across blank lines.
 
 ## Autocomplete
 
@@ -149,8 +206,10 @@ security boundary) is untouched.
   name here.
 - `engine/preprocess.py` — `normalize()` rewrites each `$name` to `scope_key(name)`
   via `_DOLLAR_RE`. Only defined names are rewritten; a stray `$foo` is left for
-  `ast.parse` to reject as an invalid expression. `has_inline_var()` (same regex)
-  reports whether a line references a `$`-variable, used for the formatting rule.
+  `ast.parse` to reject as an invalid expression. `has_inline_var()` reports any
+  registered token for current-group formatting; `uses_inline_var()` strips
+  labels, assignment targets and trailing annotations to classify direct `$total`
+  readouts exactly.
 - `gui/document_evaluator.py` — `evaluate_document()` is the only layer that knows
   line order. It keeps a per-group running total **as a `Quantity`** (so units
   flow through — [Units](#units)), resets it on blank lines, and writes it into
@@ -161,10 +220,15 @@ security boundary) is untouched.
   result count. Missing values are removed from scope so the evaluator reports
   them as unknown names.
   `_group_total_result()` turns that total into the blank line's own result
-  (`_MIN_TOTAL_LINES` is the two-line guard). `inherited_styles()` walks the same groups to
-  give each `$`-variable line the decimal style to inherit (see
-  [Formatting](#formatting)); `format_result()` applies it when the line has no
-  decimals of its own.
+  (`_MIN_TOTAL_LINES` is the two-line display guard). `CompletedGroupTotal`
+  commits each nonempty group's final quantity on its closing blank line,
+  including singleton groups, and rejects incompatible completed dimensions
+  without exposing a partial result. Direct total readouts do not contribute to
+  the current group.
+- `gui/result_formatting.py` — `Style`, `inherited_styles()` and `format_result()`
+  keep pane and clipboard output consistent. Evaluation outcomes determine which
+  styles count for completed groups; current-group inheritance keeps its own
+  existing behavior.
 - `gui/syntax.py` — the `inline` token category and its `$`-token regex group.
 - `gui/themes.py` — the `inline` color field, per-theme values, and
   `syntax_colors()` entry.
@@ -179,9 +243,10 @@ security boundary) is untouched.
 ### Adding another inline variable
 
 1. Add its name to `INLINE_VARS` in `engine/inline.py`.
-2. Compute its value in `evaluate_document()` and inject it into `scope` under
-   `scope_key(name)` (the running-sum loop is the pattern to follow). Define
-   whether it resets at group boundaries and how units/counts contribute.
+2. Compute its value in `evaluate_document()` or a focused helper and inject it
+   into `scope` under `scope_key(name)`. Define its group boundaries, unit and
+   formatting behavior, whether it contributes to later aggregates, and tests for
+   assignments and labels if it is a readout.
 
 Everything else — preprocessing, autocomplete, and coloring — follows from the
 shared `INLINE_VARS` with no further wiring.

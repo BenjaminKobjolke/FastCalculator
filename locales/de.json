@@ -11,7 +11,7 @@
     },
     "variables": {
       "heading": "Variablen",
-      "body": "Einmal zuweisen und darunter wiederverwenden:\n\n```\npreis = 20\npreis minus 5 mal 2   -> 10\n```\n\nInline-Variablen: `$sum` summiert die aktuelle Gruppe, `$prev` liefert das letzte frühere Ergebnis (auch über Leerzeilen hinweg), `$avg` mittelt die Werte der aktuellen Gruppe. `$min`/`$max` zeigen den kleinsten/größten Wert, `$count` zählt beitragende Zeilen, `$median` zeigt den Median und `$stdev` die Populations-Standardabweichung (bei einem Wert null). Statistikzeilen ändern die Summe nicht.\n\n```\n10\n20\n$avg       -> 15\n$prev + 5  -> 20\n```\n\nMit `$` werden die Variablen vervollständigt. Währungsbeträge stehen mit Suffix, etwa `20 usd` oder `50 €`; Kurse sind standardmäßig aus. `/currency-rates on` lädt tägliche EZB-Kurse und speichert sie für Offline-Nutzung."
+      "body": "Einmal zuweisen und darunter wiederverwenden:\n\n```\npreis = 20\npreis minus 5 mal 2   -> 10\n```\n\nInline-Variablen: `$sum` summiert die aktuelle Gruppe, `$prev` liefert das letzte frühere Ergebnis (auch über Leerzeilen hinweg), `$avg` mittelt die Werte der aktuellen Gruppe. `$min`/`$max` zeigen den kleinsten/größten Wert, `$count` zählt beitragende Zeilen, `$median` zeigt den Median und `$stdev` die Populations-Standardabweichung (bei einem Wert null). Statistikzeilen ändern die Summe nicht.\n\n```\n10\n20\n$avg       -> 15\n$prev + 5  -> 20\n```\n\n\n\nGesamtsumme: `$total` addiert abgeschlossene Gruppen, auch Gruppen mit nur einer Rechnung. Eine Leerzeile schließt eine Gruppe; die letzte offene Gruppe wird ignoriert. Zum Beispiel ergeben `5 * 3`, eine Leerzeile, `7 * 5`, eine Leerzeile und dann `$total` den Wert `50`. Totalzeilen, auch `gespeichert = $total`, zählen den Wert nicht erneut; gespeicherte Werte funktionieren in späteren Zeilen normal. Ohne Verlauf ist das Ergebnis null. Inkompatible Einheiten zeigen einen Fehler. Die Summe übernimmt das letzte gezählte Dezimal- und Gruppierungsformat sowie die größte gezählte Nachkommastellenzahl; eigene Dezimalstellen gewinnen.\n\nMit `$` werden die Variablen vervollständigt. Währungsbeträge stehen mit Suffix, etwa `20 usd` oder `50 €`; Kurse sind standardmäßig aus. `/currency-rates on` lädt tägliche EZB-Kurse und speichert sie für Offline-Nutzung."
     },
     "running": {
       "heading": "Laufen (Pace, Zeit, Distanz)",
@@ -22,7 +22,10 @@
     "disabled_hint": "Währung aus: /currency-rates on",
     "no_rate_hint": "noch kein Kurs"
   },
-  "results": { "copied": "Kopiert" },
+  "results": {
+    "copied": "Kopiert",
+    "grand_total_unit_conflict_hint": "Abgeschlossene Gruppen haben inkompatible Einheiten"
+  },
   "release_notes": {
     "title": "FastCalculator — Versionshinweise"
   }

@@ -15,7 +15,7 @@ from __future__ import annotations
 
 # The inline variable names, without the leading '$'.
 STATISTIC_VARS: tuple[str, ...] = ("avg", "min", "max", "count", "median", "stdev")
-INLINE_VARS: tuple[str, ...] = ("sum", "prev", *STATISTIC_VARS)
+INLINE_VARS: tuple[str, ...] = ("sum", "prev", *STATISTIC_VARS, "total")
 
 _PREFIX = "_inline_"
 

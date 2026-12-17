@@ -32,7 +32,7 @@ they are not math and produce no result value.
 | `/window-operator-color <hex>` | Color of operator tokens (`+`, `mal`, `divided by`, …). Persists. |
 | `/window-function-color <hex>` | Color of function/constant tokens (`sqrt`, `pi`, …). Persists. |
 | `/window-variable-color <hex>` | Color of variable tokens. Persists. |
-| `/window-inline-color <hex>` | Color of inline `$`-variable tokens (`$sum`, `$prev`, `$avg`). Persists. |
+| `/window-inline-color <hex>` | Color of inline `$`-variable tokens (`$sum`, `$prev`, `$avg`, `$total`). Persists. |
 
 ## Value commands
 
@@ -65,7 +65,7 @@ understands:
 | `operator` | symbols (`+ - * / ^ % =`) and word operators (`mal`, `divided by`)  |
 | `function` | function and constant names (`sqrt`, `min`, `pi`, `e`)              |
 | `variable` | any other identifier (assignment names and references)             |
-| `inline`   | inline `$`-variables (`$sum`, `$prev`, `$avg`)                        |
+| `inline`   | inline `$`-variables (`$sum`, `$prev`, `$avg`, `$total`)               |
 
 Set an individual color with `/window-<category>-color <hex>`, swap the whole
 palette with `/window-theme <name>`, or turn coloring off with

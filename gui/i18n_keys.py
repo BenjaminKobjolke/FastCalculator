@@ -24,3 +24,4 @@ class TK:
 
     # Results
     RESULTS_COPIED = "results.copied"
+    RESULTS_GRAND_TOTAL_UNIT_CONFLICT_HINT = "results.grand_total_unit_conflict_hint"

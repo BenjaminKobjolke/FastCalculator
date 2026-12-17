@@ -53,3 +53,14 @@ def test_command_help_documents_on_top_in_english_and_german() -> None:
         assert "umschalten" in german and "Neustart" in german
     finally:
         i18n.set_language("en")
+
+
+def test_variables_help_documents_grand_total_in_english_and_german() -> None:
+    try:
+        i18n.set_language("en")
+        assert "$total" in build_help_markdown()
+
+        i18n.set_language("de")
+        assert "$total" in build_help_markdown()
+    finally:
+        i18n.set_language("en")

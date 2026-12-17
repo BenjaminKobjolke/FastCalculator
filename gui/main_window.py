@@ -26,6 +26,8 @@ from gui.document_evaluator import evaluate_document, inherited_styles, pane_tex
 from gui.font_scale import clamp_font_size, results_width
 from gui.font_shortcuts import install_font_shortcuts
 from gui.frameless_win import FramelessWindow
+from gui.i18n import t
+from gui.i18n_keys import TK
 from gui.help_window import (
     MarkdownWindow,
     create_about_window,
@@ -140,6 +142,7 @@ class MainWindow(FramelessWindow):
             lines,
             results,
             currency_hint=currency_hint(self._currency.enabled),
+            total_hint=t(TK.RESULTS_GRAND_TOTAL_UNIT_CONFLICT_HINT),
             max_decimals=self._prefs.round_decimals,
         )
         self._results.update_rows(result_lines, results)
@@ -203,7 +206,7 @@ class MainWindow(FramelessWindow):
         # holds only real lines to copy.
         lines = self._input.toPlainText().split("\n")
         results = evaluate_document("\n".join(lines), self._currency.rates)
-        styles = inherited_styles(lines)
+        styles = inherited_styles(lines, results)
         if name == "/paste-last-result":
             self._input.textCursor().insertText(
                 last_result_text(lines, results, styles, self._prefs.round_decimals)

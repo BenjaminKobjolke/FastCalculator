@@ -1,3 +1,4 @@
+from engine.inline_usage import uses_inline_var
 from engine.preprocess import (
     has_inline_var,
     normalize,
@@ -25,6 +26,37 @@ def test_word_operators_english() -> None:
 def test_dollar_sum_rewritten_to_internal_name() -> None:
     assert normalize("$sum") == "_inline_sum"
     assert normalize("$sum - 5%") == "_inline_sum - _pct(5)"
+
+
+def test_total_is_case_insensitive_and_classified_only_in_the_expression() -> None:
+    assert normalize("$TOTAL") == "_inline_total"
+    assert uses_inline_var("Budget: $total", "total")
+    assert uses_inline_var("saved = $total + $sum", "total")
+    assert uses_inline_var("$sum - $TOTAL", "total")
+    assert not uses_inline_var("$totality", "total")
+    assert not uses_inline_var("$total: 20", "total")
+    assert not uses_inline_var("Budget $total: 20", "total")
+    assert not uses_inline_var("10 (memo $total)", "total")
+    assert not uses_inline_var("$unknown", "total")
+
+
+def test_total_inside_calls_and_groups_is_not_mistaken_for_an_annotation() -> None:
+    for line in (
+        "sqrt($total)",
+        "root = sqrt ($total)",
+        "min(9; $total)",
+        "round($total * x; 2)",
+        "5 plus ($total)",
+        "$total in eur",
+        "sqrt($total) (netto)",
+    ):
+        assert uses_inline_var(line, "total"), line
+    assert not uses_inline_var("sqrt(16) (memo $total)", "total")
+    assert not uses_inline_var("255 (memo $total) in hex", "total")
+
+
+def test_inline_var_check_survives_an_invalid_radix_literal() -> None:
+    assert not uses_inline_var("0xZZ + $total", "total")
 
 
 def test_has_inline_var_detects_defined_names() -> None:
