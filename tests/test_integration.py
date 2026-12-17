@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import math
+from collections.abc import Callable
 
 import pytest
 
@@ -67,6 +68,91 @@ def test_running_lines(line: str, value: float, kind: str, unit: str | None) -> 
     assert r.value is not None and math.isclose(r.value, value)
     assert r.kind == kind
     assert r.unit == unit
+
+
+@pytest.mark.parametrize(
+    ("line", "value", "kind", "unit"),
+    [
+        ("5:00 /km * 42.195 km", 12658.5, "time", None),
+        ("42.195 km * 5:00 /km", 12658.5, "time", None),
+        ("45:00 / 5:00 /km", 9, "distance", "km"),
+        ("42.195 km * 4:30 min/km", 11392.65, "time", None),
+        ("10 mi * 8:00 /mi", 4800, "time", None),
+        ("8:00 min/mi * 10 mi", 4800, "time", None),
+        ("45:00 / 5:00 /km * 2", 18, "distance", "km"),
+    ],
+)
+def test_pace_literals_bind_as_single_values(
+    line: str, value: float, kind: str, unit: str | None
+) -> None:
+    result = evaluate(line, {})
+    assert result.success, result.error
+    assert result.value == pytest.approx(value)
+    assert result.kind == kind and result.unit == unit
+
+
+# `per_km` is the typed pace in seconds per kilometre.
+@pytest.mark.parametrize(
+    ("pace", "per_km"),
+    [
+        ("5:00 /km", 300),
+        ("4:30 min/km", 270),
+        ("8:00 /mi", 480 / 1.609344),
+        ("8:00 min/mi", 480 / 1.609344),
+    ],
+)
+@pytest.mark.parametrize(
+    ("template", "expected", "kind", "unit"),
+    [
+        ("{}", lambda per_km: per_km, "pace", "/km"),
+        ("({})", lambda per_km: per_km, "pace", "/km"),
+        ("{} * 10 km", lambda per_km: per_km * 10, "time", None),
+        ("10 km * {}", lambda per_km: per_km * 10, "time", None),
+        ("10 km * ({})", lambda per_km: per_km * 10, "time", None),
+        ("{} * 2", lambda per_km: per_km * 2, "pace", "/km"),
+        ("2 * {}", lambda per_km: per_km * 2, "pace", "/km"),
+        ("{} / 2", lambda per_km: per_km / 2, "pace", "/km"),
+        ("45:00 / {}", lambda per_km: 2700 / per_km, "distance", "km"),
+        ("45:00 / ({})", lambda per_km: 2700 / per_km, "distance", "km"),
+        ("{} + 0:30 /km", lambda per_km: per_km + 30, "pace", "/km"),
+        ("0:30 /km + {}", lambda per_km: per_km + 30, "pace", "/km"),
+        ("{} - 0:30 /km", lambda per_km: per_km - 30, "pace", "/km"),
+        ("10:00 /km - {}", lambda per_km: 600 - per_km, "pace", "/km"),
+        ("45:00 / {} * 2", lambda per_km: 5400 / per_km, "distance", "km"),
+        ("1:00 + 10 km * {}", lambda per_km: 60 + per_km * 10, "time", None),
+    ],
+)
+def test_every_pace_spelling_binds_in_every_operator_context(
+    pace: str,
+    per_km: float,
+    template: str,
+    expected: Callable[[float], float],
+    kind: str,
+    unit: str | None,
+) -> None:
+    result = evaluate(template.format(pace), {})
+    assert result.success, result.error
+    assert result.value == pytest.approx(expected(per_km))
+    assert result.kind == kind and result.unit == unit
+
+
+def test_pace_precedence_renders_in_document_panes() -> None:
+    lines = ["marathon = 42.195 km", "marathon * 5:00 /km", "45:00 / 5:00 /km"]
+    results = evaluate_document("\n".join(lines))
+    assert pane_texts(lines, results, currency_hint="") == ["42.2 km", "3:30:58", "9 km"]
+
+
+def test_pace_literal_forms_keep_boundaries_and_security() -> None:
+    assert evaluate("1:02:03 /KM", {}).value == 3723
+    assert evaluate("4:30 MIN/MI", {}).kind == "pace"
+    assert evaluate("Run: 5:00 /km", {}).kind == "pace"
+    scope: Scope = {}
+    assert evaluate("pace = 5:00 /km", scope).success
+    assert evaluate("pace * 10 km", scope).kind == "time"
+    assert not evaluate("5:00 /km.__class__", {}).success
+    assert not evaluate("5:00 /km(1)", {}).success
+    assert not evaluate("5:00 /k", {}).success
+    assert evaluate("45:00 / 5:00 / km", {}).kind != "distance"
 
 
 def test_mass_units_are_physical_quantities() -> None:

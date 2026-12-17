@@ -7,6 +7,8 @@ unit through arithmetic; the result is shown in the natural unit.
 ```
 50:00 / 10 km             -> 5:00 /km        (time ÷ distance = pace)
 4:30 min/km * 42.195 km   -> 3:09:53         (pace × distance = finish time)
+marathon * 5:00 /km       -> 3:30:58
+45:00 / 5:00 /km          -> 9 km
 10 km / 50:00             -> 12 km/h         (distance ÷ time = speed)
 10 km in mi               -> 6.214 mi
 ```
@@ -75,6 +77,17 @@ is shorthand for "per that distance":
 4:30 min/km        -> 4:30 /km        (a pace literal on its own)
 ```
 
+A typed pace literal acts as one value in an expression, so either operand order
+works without manual parentheses. The same applies to mile paces and to dividing
+a time by a pace:
+
+```
+marathon * 5:00 /km   -> 3:30:58
+5:00 /km * marathon   -> 3:30:58
+45:00 / 5:00 /km      -> 9 km
+10 mi * 8:00 /mi      -> 1:20:00
+```
+
 ## Finish time = pace × distance
 
 Multiply a pace by a distance to get the total time:
@@ -133,7 +146,7 @@ $sum             -> 8 km
 
 marathon = 42.195 km
 50:00 / 10 km
-marathon * 5:00 /km    (use variables to reuse units across lines)
+marathon * 5:00 /km    -> 3:30:58 (use variables to reuse units across lines)
 ```
 
 A group of one unit sums with that unit. Mixing incompatible units in one `$sum`
@@ -164,8 +177,9 @@ units are modeled as **whitelisted names**, never strings.
   A dimensionless `Quantity` compares equal to a plain number, so non-running
   math is unchanged.
 - `engine/preprocess.py` — `normalize()` rewrites surface syntax into whitelisted
-  names/calls: time literals → `_time(<seconds>)`, unit words → `(<n> * <name>)`,
-  pace suffix → `/ <name>`, `in`/`to` → `_to(<expr>, <name>)`. A unit word is
+  names/calls: time literals → `_time(<seconds>)`, typed pace literals →
+  `(_time(<seconds>) / <distance unit>)`, unit words → `(<n> * <name>)`,
+  `in`/`to` → `_to(<expr>, <name>)`. A unit word is
   rewritten only when known, so unknown trailing words still get stripped.
 - `engine/evaluator.py` — the walker returns `Quantity`; unit names resolve like
   constants; `_time`/`_to` are special-cased calls beside `_pct`. No new AST node

@@ -215,8 +215,10 @@ def test_unknown_unit_stays_bare_for_stripping() -> None:
 
 def test_pace_suffix_is_division_by_unit() -> None:
     assert normalize("50:00 / 10 km") == "_time(3000) / (10 * km)"
-    assert normalize("4:30 min/km") == "_time(270) / km"
-    assert normalize("5:00 /km") == "_time(300) / km"
+    assert normalize("4:30 min/km") == "(_time(270) / km)"
+    assert normalize("5:00 /km") == "(_time(300) / km)"
+    assert normalize("marathon * 5:00 /km") == "marathon * (_time(300) / km)"
+    assert normalize("45:00 / 5:00 /km") == "_time(2700) / (_time(300) / km)"
 
 
 def test_speed_slash_is_ordinary_division() -> None:
@@ -227,7 +229,7 @@ def test_conversion_wraps_in_to_call() -> None:
     assert normalize("10 km in mi") == "_to((10 * km), mi)"
     assert normalize("10 km to mi") == "_to((10 * km), mi)"
     assert normalize("12 km/h in mph") == "_to((12 * kmh), mph)"
-    assert normalize("5:00 /km in min/mi") == "_to(_time(300) / km, _pace_mi)"
+    assert normalize("5:00 /km in min/mi") == "_to((_time(300) / km), _pace_mi)"
 
 
 def test_comparison_word_operators() -> None:

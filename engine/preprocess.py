@@ -10,11 +10,12 @@ Pipeline (strict order):
      then "10 percent" / "10 Prozent" -> "10%", before the percent phrases
   4. conversion: "<expr> in|to <unit>" -> "_to(<expr>, <Name>)" (captured first,
      before the unit/pace steps can mangle the target)
-  5. time literals: "mm:ss" / "h:mm:ss" -> "_time(<seconds>)"
+  5. time literals: "mm:ss" / "h:mm:ss" -> "_time(<seconds>)"; with a
+     pace suffix, the whole time-over-distance value is parenthesized
   6. postfix percent: "19%" -> "_pct(19)"
   7. 'x' between two numbers becomes '*' ("10 x 10"); a lone 'x' stays a variable
   8. ';' -> ',' so multi-arg functions like min(1;2) reach ast as min(1,2)
-  9. pace suffix: "min/km" / "/km" -> "/ km" (division by a unit distance)
+  9. pace suffix cleanup for forms outside a clock pace literal
   10. adjacency: "1 h 30 min" -> "1 h + 30 min" (before units are parenthesized)
   11. unit words: "10 km" -> "(10 * km)" (known units only; parenthesized so
       "50:00 / 10 km" stays time / (10*km))
@@ -106,7 +107,11 @@ _LEADING_OP_RE = re.compile(r"^\s*(\*\*|[-+*/%])")
 # Time literal: mm:ss or h:mm:ss (colon count disambiguates), 1-2 digit fields.
 # Colons are untouched by the comma-decimal and ';' steps, so no clash. Seconds
 # are computed at rewrite time and emitted as an int -> `_time(<seconds>)`.
-_TIME_RE = re.compile(r"(?<!\d)(\d{1,2}):(\d{1,2})(?::(\d{1,2}))?(?!\d)")
+_TIME_RE = re.compile(
+    r"(?<!\d)(\d{1,2}):(\d{1,2})(?::(\d{1,2}))?(?!\d)"
+    r"(?:\s*(?:\bmin\s*)?/(km|mi)\b)?",
+    re.IGNORECASE,
+)
 
 # Surface unit words are data-only in `unit_words.py`; only known names become
 # quantities, while every other trailing word stays available as a label.
@@ -138,7 +143,9 @@ _MULTISPACE_RE = re.compile(r"\s{2,}")
 def _time_repl(match: re.Match[str]) -> str:
     a, b, c = match.group(1), match.group(2), match.group(3)
     seconds = int(a) * 60 + int(b) if c is None else int(a) * 3600 + int(b) * 60 + int(c)
-    return f"_time({seconds})"
+    time_value = f"_time({seconds})"
+    pace_unit = match.group(4)
+    return f"({time_value} / {pace_unit.lower()})" if pace_unit else time_value
 
 
 def _unit_repl(match: re.Match[str]) -> str:
@@ -268,8 +275,8 @@ def normalize(expr: str) -> str:
     """Rewrite a raw expression into Python-math syntax.
 
     Order matters: conversion is captured before the unit/pace steps can mangle
-    its target; time literals become `_time(...)` before percent/units; pace
-    suffixes resolve before units so a bare `km` survives; adjacency runs before
+    its target; time and pace literals are rewritten together before percent/units;
+    other pace suffixes resolve before units so a bare `km` survives; adjacency runs before
     units are parenthesized; word operators run before `^`->`**`.
 
     Thousands grouping is stripped before the comma-decimal step, which would
