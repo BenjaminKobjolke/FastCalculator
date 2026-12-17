@@ -225,6 +225,17 @@ def test_speed_slash_is_ordinary_division() -> None:
     assert normalize("10 km / 50:00") == "(10 * km) / _time(3000)"
 
 
+def test_speed_units_with_slashes_are_recognized_without_changing_division() -> None:
+    assert normalize("15 m/s") == "(15 * _speed_m_s)"
+    assert normalize("15 M/S") == "(15 * _speed_m_s)"
+    assert normalize("15m/s") == "(15 * _speed_m_s)"
+    assert normalize("7 km/s") == "(7 * _speed_km_s)"
+    assert normalize("54 km/h to m/s") == "_to((54 * kmh), _speed_m_s)"
+    assert normalize("3 m / 0.2 s in m/s") == "_to((3 * m) / (0.2 * s), _speed_m_s)"
+    assert normalize("3 m / 0.2 s") == "(3 * m) / (0.2 * s)"
+    assert normalize("5:00 /km") == "(_time(300) / km)"
+
+
 def test_conversion_wraps_in_to_call() -> None:
     assert normalize("10 km in mi") == "_to((10 * km), mi)"
     assert normalize("10 km to mi") == "_to((10 * km), mi)"

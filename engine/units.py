@@ -72,6 +72,8 @@ UNITS: dict[str, Unit] = {
     # speed (canonical: m/s) — input words and conversion targets
     "kmh": Unit("km/h", 1000.0 / 3600.0, SPEED, "speed"),
     "mph": Unit("mph", 1609.344 / 3600.0, SPEED, "speed"),
+    "_speed_m_s": Unit("m/s", 1.0, SPEED, "speed"),
+    "_speed_km_s": Unit("km/s", 1000.0, SPEED, "speed"),
     # pace (canonical: s/m) — conversion targets; input pace comes from time/distance
     "_pace_km": Unit("/km", 1.0 / 1000.0, PACE, "pace"),
     "_pace_mi": Unit("/mi", 1.0 / 1609.344, PACE, "pace"),

@@ -182,12 +182,14 @@ carry their unit through the math, so running calculations work directly:
 ```
 50:00 / 10 km      -> 5:00 /km      (time ÷ distance = pace)
 10 km / 50:00      -> 12 km/h       (distance ÷ time = speed)
+384000 km / 7 km/s -> 15:14:17      (distance ÷ speed = time)
 3:22 * 42 km       -> 2:21:24       (a time × a distance-count = finish time)
 10 km in mi        -> 6.214 mi      (convert with in/to)
 ```
 
-The unit words `km mi m cm mm inch ft min h s kmh mph` and their aliases become
-**reserved names**. Use `inch`/`inches` for inches; `in` remains the conversion
+Speeds accept `km/h`, `mph`, `m/s` and `km/s`. The unit words `km mi m cm mm
+inch ft min h s kmh mph` and their aliases become **reserved names**. Use
+`inch`/`inches` for inches; `in` remains the conversion
 keyword. Length conversions accept `in` or `to`, and mixed arithmetic keeps the
 right operand's display unit (for example, `5 ft + 30 cm` → `182.4 cm`). Mass units
 `g`, `kg`, `lb`/`lbs`, and `oz` are real convertible units; mass values display

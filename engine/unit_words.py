@@ -8,6 +8,8 @@ from __future__ import annotations
 
 UNIT_ALIASES: dict[str, str] = {
     "km/h": "kmh",
+    "m/s": "_speed_m_s",
+    "km/s": "_speed_km_s",
     "kmh": "kmh",
     "kph": "kmh",
     "mph": "mph",

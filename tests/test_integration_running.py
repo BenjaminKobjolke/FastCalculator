@@ -19,6 +19,13 @@ from gui.document_evaluator import evaluate_document, pane_texts
         ("50:00 / 10 km", 300.0, "pace", "/km"),  # time ÷ distance = pace (s/km)
         ("4:30 min/km * 42.195 km", 270 * 42.195, "time", None),  # pace × dist = finish
         ("10 km / 50:00", 12.0, "speed", "km/h"),  # distance ÷ time = speed
+        ("384000 km / 7 km/s", 384000 / 7, "time", None),
+        ("15 m/s", 15.0, "speed", "m/s"),
+        ("3 m / 0.2 s in m/s", 15.0, "speed", "m/s"),
+        ("3 m / 0.2 s", 54.0, "speed", "km/h"),
+        ("54 km/h to m/s", 15.0, "speed", "m/s"),
+        ("1 km/s in m/s", 1000.0, "speed", "m/s"),
+        ("36 km/h + 5 m/s", 15.0, "speed", "m/s"),
         ("5 mi + 3 km", (5 * 1609.344 + 3000) / 1000, "distance", "km"),
         ("10 km in mi", 10000 / 1609.344, "distance", "mi"),
         ("186 cm in feet", 6.102362204724409, "distance", "ft"),
@@ -71,6 +78,13 @@ def test_speed_pace_conversions_render_in_document(line: str, expected: str) -> 
     results = evaluate_document(line)
     assert results[0].success, results[0].error
     assert pane_texts([line], results, currency_hint="") == [expected]
+
+
+def test_new_speed_units_render_in_document() -> None:
+    lines = ["384000 km / 7 km/s", "3 m / 0.2 s in m/s", "3 m / 0.2 s", "15 m/s"]
+    results = evaluate_document("\n".join(lines))
+    expected = ["15:14:17", "15 m/s", "54 km/h", "15 m/s"]
+    assert pane_texts(lines, results, currency_hint="") == expected
 
 
 @pytest.mark.parametrize(

@@ -123,6 +123,19 @@ def test_distance_over_time_is_speed() -> None:
     assert math.isclose(value, 12.0)
 
 
+@pytest.mark.parametrize(
+    ("name", "factor", "label"),
+    [("_speed_m_s", 1.0, "m/s"), ("_speed_km_s", 1000.0, "km/s")],
+)
+def test_new_speed_units_are_canonical_and_renderable(
+    name: str, factor: float, label: str
+) -> None:
+    unit = UNITS[name]
+    q = unit_quantity(unit)
+    assert unit.factor == factor and unit.name == label and unit.dim == SPEED
+    assert render(q) == (1.0, "speed", label)
+
+
 def test_pace_times_distance_is_time() -> None:
     pace = Quantity(0.27, PACE)  # 4:30 /km == 270 s/km == 0.27 s/m
     dist = apply_binop(ast.Mult, dimensionless(42.195), unit_quantity(UNITS["km"]))

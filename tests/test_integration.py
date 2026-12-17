@@ -191,6 +191,7 @@ def test_incompatible_units_error() -> None:
     assert not r.success and r.error == "incompatible units"
     assert not evaluate("1 cm + 1 min", {}).success
     assert not evaluate("1 ft + 1 kg", {}).success
+    assert not evaluate("5 km in m/s", {}).success
     assert evaluate("1 ft == 12 inches", {}).text == "true"
 
 

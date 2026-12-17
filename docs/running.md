@@ -135,7 +135,14 @@ This is why, under a lone time line, a leading-operator continuation just works:
 10 km / 50:00    -> 12 km/h
 ```
 
-Enter a speed directly with `km/h` (`kmh`, `kph`) or `mph`: `12 km/h`, `7 mph`.
+Enter a speed directly with `km/h` (`kmh`, `kph`), `mph`, `m/s` or `km/s`:
+`12 km/h`, `7 mph`, `15 m/s`, `7 km/s`. A computed speed displays in `km/h`
+unless you convert it to another unit.
+
+```
+384000 km / 7 km/s       -> 15:14:17
+3 m / 0.2 s in m/s       -> 15 m/s
+```
 
 ## Converting units — `in` / `to`
 
@@ -153,7 +160,8 @@ explicit `in` or `to` conversion can switch between them:
 6:20 /km in km/h     -> 9.474 km/h   (treadmill target)
 ```
 
-Speed targets include `km/h` (`kmh`, `kph`) and `mph`; pace targets include
+Speed targets include `km/h` (`kmh`, `kph`), `mph`, `m/s` and `km/s`; pace
+targets include
 `/km`, `min/km`, `/mi`, and `min/mi`. Distance targets are `km`, `mi`, `m`,
 `cm`, `mm`, `inch`, and `ft`. Converting time units is a no-op (time always
 shows as a clock). Zero speed or pace has no reciprocal, so the result is
@@ -224,6 +232,8 @@ units are modeled as **whitelisted names**, never strings.
 
 Add an entry to `UNITS` in `engine/units.py` and its accepted surface spellings
 to `UNIT_ALIASES` in `engine/unit_words.py`; conversion targets derive from that
-map. Distance,
+map. A spelling that is not a plain word, such as `m/s`, gets an internal key
+with a leading underscore so it stays out of the syntax highlighter's names.
+Distance,
 time, speed and pace kinds already render; a genuinely new dimension also needs a
 default display unit and a `render` branch.
