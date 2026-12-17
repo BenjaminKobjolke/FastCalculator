@@ -58,6 +58,22 @@ usual decimal style and `/round` display limit, while its stored value keeps ful
 precision. The percent phrases also accept comma decimals. A bare `%` between
 two values remains modulo.
 
+Reverse phrases recover the original amount from a discounted, increased, or
+percentage result:
+
+| Phrase | Result | Meaning |
+|--------|--------|---------|
+| `20% off what is 1000` | `1250` | 1000 is the price after a 20% discount |
+| `20% on what is 1200` | `1000` | 1200 is the amount after a 20% increase |
+| `20% of what is 50` | `250` | 50 is 20% of the original |
+
+German forms include `20% Rabatt auf was ist 1000`, `20% auf was ist 1200`,
+and `20% von was ist 50`. Amounts may include arithmetic, units, currencies,
+and decimal commas, for example `12,5% off what is 87,5` = `100` or
+`20% off what is 1000 eur` = `1250 €`. A zero denominator (such as `100% off`
+or `0% of`) reports division by zero. A 20% markup on 1000 is 1200; a price
+that becomes 1000 after a 20% discount starts at 1250.
+
 ## Radix numbers
 
 Use `0x` for hexadecimal, `0b` for binary, and `0o` for octal input:

@@ -15,7 +15,7 @@ import re
 from engine.functions import CONSTANTS, FUNCTIONS
 from engine.radix import RADIX_LITERAL_PATTERN
 from engine.units import UNITS
-from engine.words import PERCENT_WORDS, WORD_OPERATORS
+from engine.words import PERCENT_WORDS, REVERSE_PERCENT_PHRASES, WORD_OPERATORS
 
 # The user-facing color categories (also the QSettings/command suffixes).
 # `inline` tints `$`-variables ("$sum"), distinct from user `variable` names.
@@ -35,6 +35,11 @@ _NAMES = (
 _WORD_ALT = "|".join(
     re.escape(w) for w in sorted((k.lower() for k in WORD_OPERATORS), key=len, reverse=True)
 )
+_REVERSE_PHRASE_ALT = "|".join(
+    re.escape(phrase).replace(r"\ ", r"\s+")
+    for phrase in sorted(REVERSE_PERCENT_PHRASES, key=len, reverse=True)
+)
+_REVERSE_CONTEXT_RE = re.compile(r"\d+(?:[.,]\d+)?\s*%\s+(?:" + _REVERSE_PHRASE_ALT + r")\b", re.I)
 
 # One ordered scan. Word operators are tried before identifiers so "mal" is an
 # operator, while `\b` anchors keep "malaria" a plain identifier. A number's
@@ -61,6 +66,12 @@ def tokenize(line: str) -> list[tuple[int, int, str]]:
     if line.lstrip().startswith("/"):
         return []
     spans: list[tuple[int, int, str]] = []
+    reverse_words = {
+        (match.start() + context.start(), match.end() + context.start())
+        for context in _REVERSE_CONTEXT_RE.finditer(line)
+        for match in re.finditer(r"[A-Za-z]+", context.group())
+        if match.start() + context.start() > context.start()
+    }
     percent_end: int | None = None
     for m in _TOKEN_RE.finditer(line):
         kind = m.lastgroup
@@ -72,9 +83,10 @@ def tokenize(line: str) -> list[tuple[int, int, str]]:
                 and not line[percent_end : m.start()].strip()
                 and m.group().lower() in PERCENT_WORDS
             )
+            in_reverse_phrase = any(start <= m.start() < end for start, end in reverse_words)
             category = (
                 "operator"
-                if is_percent_word
+                if is_percent_word or in_reverse_phrase
                 else "function"
                 if m.group().lower() in _NAMES
                 else "variable"

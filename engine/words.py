@@ -39,6 +39,16 @@ WORD_OPERATORS: dict[str, str] = {
 # Words whose meaning as operators depends on following a postfix percentage.
 PERCENT_WORDS: tuple[str, ...] = ("of", "on", "off", "von")
 
+# Reverse percentage connective phrases -> operation used to recover the base.
+REVERSE_PERCENT_PHRASES: dict[str, str] = {
+    "off what is": "discount",
+    "on what is": "increase",
+    "of what is": "share",
+    "rabatt auf was ist": "discount",
+    "auf was ist": "increase",
+    "von was ist": "share",
+}
+
 # Spelled-out percent sign, read as `%` only right after a number ("10 percent").
 PERCENT_SUFFIX_WORDS: tuple[str, ...] = ("percent", "prozent")
 

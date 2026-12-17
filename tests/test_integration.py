@@ -119,6 +119,24 @@ def test_mixed_feature_document_with_injected_currency_rates() -> None:
     assert results[8].value == pytest.approx(80)
 
 
+def test_reverse_percent_document_scope_currency_and_decimal_formatting() -> None:
+    text = (
+        "amount = 87,5\nbase = 12,5% off what is amount\n"
+        "20% off what is 1000 eur\n20% von was ist 50 km"
+    )
+    results = evaluate_document(text, {"EUR": 1.0})
+    assert results[1].success and results[1].value == pytest.approx(100)
+    assert results[2].success and results[2].kind == "money"
+    assert results[2].value == pytest.approx(1250)
+    assert results[3].success and results[3].unit == "km"
+    assert results[3].value == pytest.approx(250)
+    assert pane_texts(text.splitlines(), results, currency_hint="")[1:] == [
+        "100,0",
+        "1250 €",
+        "250 km",
+    ]
+
+
 def test_mixed_feature_currency_without_rates_shows_hint() -> None:
     lines = ["5 usd in eur"]
     results = evaluate_document("\n".join(lines))

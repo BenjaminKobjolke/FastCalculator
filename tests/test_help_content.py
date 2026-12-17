@@ -64,3 +64,13 @@ def test_variables_help_documents_grand_total_in_english_and_german() -> None:
         assert "$total" in build_help_markdown()
     finally:
         i18n.set_language("en")
+
+
+def test_percent_help_documents_reverse_phrases_in_both_languages() -> None:
+    try:
+        i18n.set_language("en")
+        assert "20% off what is 1000" in build_help_markdown()
+        i18n.set_language("de")
+        assert "20% Rabatt auf was ist 1000" in build_help_markdown()
+    finally:
+        i18n.set_language("en")

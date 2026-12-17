@@ -31,6 +31,21 @@ def test_percent_phrase_words_are_operators_only_after_percent() -> None:
     assert _cats("of 50") == [("of", "variable"), ("50", "number")]
 
 
+def test_reverse_percent_connectives_color_only_in_phrase_context() -> None:
+    assert _cats("20% off what is 1000") == [
+        ("20%", "number"), ("off", "operator"), ("what", "operator"),
+        ("is", "operator"), ("1000", "number"),
+    ]
+    assert _cats("20% Rabatt auf was ist 1000") == [
+        ("20%", "number"), ("Rabatt", "operator"), ("auf", "operator"),
+        ("was", "operator"), ("ist", "operator"), ("1000", "number"),
+    ]
+    assert _cats("what is Rabatt auf was ist") == [
+        ("what", "variable"), ("is", "variable"), ("Rabatt", "variable"),
+        ("auf", "variable"), ("was", "variable"), ("ist", "variable"),
+    ]
+
+
 def test_assignment() -> None:
     assert _cats("price = 20") == [
         ("price", "variable"),
