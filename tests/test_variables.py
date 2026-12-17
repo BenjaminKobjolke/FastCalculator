@@ -37,3 +37,28 @@ def test_user_scope_shadows_constant() -> None:
     evaluate("e = 5", scope)
     r = evaluate("e + 1", scope)
     assert r.value == 6
+
+
+def test_unit_names_and_aliases_are_reserved_for_assignments() -> None:
+    scope: Scope = {"safe": 7}
+    for spelling in ("cm", "CENTIMETER", "inches", "FEET", "km", "min", "kg"):
+        result = evaluate(f"{spelling} = 2", scope)
+        assert not result.success
+        assert result.error == "unit names cannot be assigned"
+        assert scope == {"safe": 7}
+
+
+def test_unit_names_are_reserved_for_radix_assignments() -> None:
+    scope: Scope = {}
+    result = evaluate("ft = 10 to hex", scope)
+    assert not result.success
+    assert result.error == "unit names cannot be assigned"
+    assert scope == {}
+
+
+def test_unit_words_remain_unambiguous_with_functions_and_variables() -> None:
+    scope: Scope = {}
+    assert evaluate("ordinary = 4", scope).success
+    assert evaluate("min(3;9;1)", scope).success
+    assert evaluate("e = 5", scope).success
+    assert scope["ordinary"] == 4 and scope["e"] == 5

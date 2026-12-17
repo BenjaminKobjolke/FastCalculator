@@ -47,11 +47,15 @@ class Unit:
     kind: str
 
 
-# Input unit words (resolved like CONSTANTS) and conversion targets. Every key
-# becomes a reserved name that shadows a would-be variable of the same spelling.
+# Input unit words (resolved like CONSTANTS) and conversion targets. Unit names
+# are reserved and cannot be shadowed by assignments.
 UNITS: dict[str, Unit] = {
     # distance (canonical: meter)
     "m": Unit("m", 1.0, LENGTH, "distance"),
+    "cm": Unit("cm", 0.01, LENGTH, "distance"),
+    "mm": Unit("mm", 0.001, LENGTH, "distance"),
+    "inch": Unit("inch", 0.0254, LENGTH, "distance"),
+    "ft": Unit("ft", 0.3048, LENGTH, "distance"),
     "km": Unit("km", 1000.0, LENGTH, "distance"),
     "mi": Unit("mi", 1609.344, LENGTH, "distance"),
     # mass (canonical: kilogram)

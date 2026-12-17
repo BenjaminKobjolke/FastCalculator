@@ -70,6 +70,8 @@ def evaluate(line: str, scope: Scope) -> EvalResult:
             raise EmptyLineError("empty")
 
         name, raw_expr = split_assignment(strip_label(stripped))
+        if name is not None and name.lower() in _reserved_unit_names():
+            raise UnsafeExpressionError("unit names cannot be assigned")
         raw_expr, radix = split_radix_output(raw_expr)
         expr = normalize(raw_expr)
         # A line starting with a binary operator continues from the running
@@ -139,6 +141,13 @@ def _unit_label(dropped: tuple[str, ...]) -> str | None:
     """
     distinct = set(dropped)
     return dropped[0] if len(distinct) == 1 else None
+
+
+def _reserved_unit_names() -> set[str]:
+    """Return every unit identifier and accepted surface alias."""
+    from .unit_words import UNIT_ALIASES
+
+    return {*UNITS, *(word for word in UNIT_ALIASES if word.isidentifier())}
 
 
 def _eval_compare(node: ast.Compare, scope: Scope, german: bool) -> EvalResult:

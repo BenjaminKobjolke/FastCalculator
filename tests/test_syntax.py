@@ -144,3 +144,12 @@ def test_mass_units_are_recognized_names() -> None:
         ("500", "number"),
         ("g", "function"),
     ]
+
+
+def test_new_canonical_length_units_are_recognized_names() -> None:
+    assert _cats("186 cm + 2 inch + 1 ft + 1 mm") == [
+        ("186", "number"), ("cm", "function"), ("+", "operator"),
+        ("2", "number"), ("inch", "function"), ("+", "operator"),
+        ("1", "number"), ("ft", "function"), ("+", "operator"),
+        ("1", "number"), ("mm", "function"),
+    ]

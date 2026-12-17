@@ -155,6 +155,22 @@ def test_unit_word_becomes_parenthesized_quantity() -> None:
     assert normalize("400 m") == "(400 * m)"
 
 
+def test_length_aliases_are_suffixes_and_conversion_targets() -> None:
+    for alias in ("cm", "centimeter", "centimeters", "centimetre", "centimetres"):
+        assert normalize(f"186 {alias}") == "(186 * cm)"
+    for alias in ("mm", "millimeter", "millimeters", "millimetre", "millimetres"):
+        assert normalize(f"1{alias}") == "(1 * mm)"
+    for alias in ("inch", "inches"):
+        assert normalize(f"50 cm in {alias}") == "_to((50 * cm), inch)"
+    for alias in ("ft", "foot", "feet"):
+        assert normalize(f"186 cm to {alias}") == "_to((186 * cm), ft)"
+    assert normalize("2,54 CM IN INCHES") == "_to((2.54 * cm), inch)"
+    assert normalize("10 km in mi") == "_to((10 * km), mi)"
+    assert normalize("1 inch in cm") == "_to((1 * inch), cm)"
+    assert normalize("min(1;2)") == "min(1,2)"
+    assert normalize("10 in") == "10 in"  # 'in' is never an inch alias
+
+
 def test_durations_and_adjacency() -> None:
     assert normalize("30 min") == "(30 * min)"
     assert normalize("1 h 30 min") == "(1 * h) + (30 * min)"

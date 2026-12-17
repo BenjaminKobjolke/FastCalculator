@@ -42,6 +42,15 @@ def test_unit_quantity_is_canonical() -> None:
     assert mi.dim == LENGTH and math.isclose(mi.mag, 1609.344)
 
 
+@pytest.mark.parametrize(
+    "name,factor", [("cm", 0.01), ("mm", 0.001), ("inch", 0.0254), ("ft", 0.3048)]
+)
+def test_new_length_units_are_canonical_and_renderable(name: str, factor: float) -> None:
+    q = unit_quantity(UNITS[name])
+    assert q.dim == LENGTH and math.isclose(q.mag, factor)
+    assert render(q) == (1.0, "distance", UNITS[name].name)
+
+
 def test_mass_units_are_canonical_and_render_in_kilograms() -> None:
     grams = unit_quantity(UNITS["g"])
     pounds = unit_quantity(UNITS["lb"])

@@ -18,13 +18,31 @@ unit through arithmetic; the result is shown in the natural unit.
 | `km` | `kms`, `kilometer(s)`, `kilometre(s)` |
 | `mi` | `mile`, `miles` |
 | `m`  | `meter(s)`, `metre(s)` |
+| `cm` | `centimeter(s)`, `centimetre(s)` |
+| `mm` | `millimeter(s)`, `millimetre(s)` |
+| `inch` | `inches` |
+| `ft` | `foot`, `feet` |
 
 Write a number then the unit: `10 km`, `42.195 km`, `5 mi`, `400 m`.
 Compatible distances add and auto-convert, taking the **right** operand's unit:
 
 ```
 5 mi + 3 km      -> 11.05 km
+186 cm in feet   -> 6.102 ft
+150 cm in ft     -> 4.921 ft
+50 cm in inches  -> 19.69 inch
+6 ft in cm       -> 182.9 cm
+5 ft + 30 cm     -> 182.4 cm
+30 cm + 5 ft     -> 5.984 ft
+1 inch in mm     -> 25.4 mm
+2,54 cm in inches -> 1 inch
+1 ft == 12 inches -> true
 ```
+
+Canonical display labels are `cm`, `mm`, `inch`, and `ft`. Explicit conversions
+choose their target label; mixed addition and subtraction display in the right
+operand's unit. Use `inch` or `inches` for inches. The word `in` remains the
+conversion keyword, as in `10 km in mi`.
 
 ## Times
 
@@ -99,7 +117,7 @@ Re-express a result in another unit of the same kind:
 12 km/h in mph       -> 7.456 mph
 ```
 
-Targets: distance (`km`, `mi`, `m`), speed (`km/h`, `mph`), pace (`/km`, `/mi`,
+Targets: distance (`km`, `mi`, `m`, `cm`, `mm`, `inch`, `ft`), speed (`km/h`, `mph`), pace (`/km`, `/mi`,
 `min/km`, `min/mi`). Converting time units is a no-op (time always shows as a
 clock).
 
@@ -125,10 +143,11 @@ erroring. See [inline-variables.md](inline-variables.md).
 ## Reserved names
 
 Because units resolve like constants, these words are **reserved** and cannot be
-used as variable names: `km mi m min h s kmh mph`. `min` still works as the
+used as variable names: `km mi m cm mm inch ft min h s kmh mph` and the accepted
+unit aliases such as `centimeter`, `inches`, and `feet`. `min` still works as the
 `min(…)` function — the reservation only affects it as a bare name.
 
-Unknown trailing words (`kg`, `apples`, `dollars`) are **not** units: they are
+An unknown trailing word such as `apples` is **not** a unit: it is
 dropped from the math and kept only as a display label, so `5 kg + 5 kg` = `10 kg`
 — a plain number that happens to print `kg`, with no dimension and no conversion.
 See [syntax.md](syntax.md).
@@ -162,7 +181,8 @@ units are modeled as **whitelisted names**, never strings.
 
 ### Adding a unit
 
-Add an entry to `UNITS` in `engine/units.py` and, if it has a surface spelling
-that differs, to the alias/target tables in `engine/preprocess.py`. Distance,
+Add an entry to `UNITS` in `engine/units.py` and its accepted surface spellings
+to `UNIT_ALIASES` in `engine/unit_words.py`; conversion targets derive from that
+map. Distance,
 time, speed and pace kinds already render; a genuinely new dimension also needs a
 default display unit and a `render` branch.

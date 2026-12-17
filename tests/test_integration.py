@@ -16,6 +16,7 @@ from gui.document_evaluator import evaluate_document, pane_texts
         ("3,5 + 1,5", 5.0),
         ("5 mal 5", 25.0),
         ("sqrt(16)", 4.0),
+        ("sin(0)", 0.0),
         ("10 divided by 2", 5.0),
         ("2 to the power of 10", 1024.0),
         ("min(3;9;1)", 1.0),
@@ -42,6 +43,14 @@ def test_lines_produce_expected_values(line: str, expected: float) -> None:
         ("10 km / 50:00", 12.0, "speed", "km/h"),  # distance ÷ time = speed
         ("5 mi + 3 km", (5 * 1609.344 + 3000) / 1000, "distance", "km"),
         ("10 km in mi", 10000 / 1609.344, "distance", "mi"),
+        ("186 cm in feet", 6.102362204724409, "distance", "ft"),
+        ("150 cm in ft", 4.921259842519685, "distance", "ft"),
+        ("50 cm in inches", 19.68503937007874, "distance", "inch"),
+        ("6 ft in cm", 182.88, "distance", "cm"),
+        ("5 ft + 30 cm", 182.4, "distance", "cm"),
+        ("30 cm + 5 ft", 5.984251968503937, "distance", "ft"),
+        ("1 inch in mm", 25.4, "distance", "mm"),
+        ("2,54 cm in inches", 1.0, "distance", "inch"),
         ("5:00 /km in min/mi", 300 * 1.609344, "pace", "/mi"),
         ("12 km/h in mph", 12 / 1.609344, "speed", "mph"),
         ("1:23:45", 5025.0, "time", None),
@@ -132,6 +141,42 @@ def test_mixed_feature_inputs_reject_python_introspection(line: str) -> None:
 def test_incompatible_units_error() -> None:
     r = evaluate("10 km + 5 min", {})
     assert not r.success and r.error == "incompatible units"
+    assert not evaluate("1 cm + 1 min", {}).success
+    assert not evaluate("1 ft + 1 kg", {}).success
+    assert evaluate("1 ft == 12 inches", {}).text == "true"
+
+
+def test_lengths_keep_units_through_variables_and_group_totals() -> None:
+    scope: Scope = {}
+    assert evaluate("height = 186 cm", scope).success
+    converted = evaluate("height in ft", scope)
+    assert converted.success and converted.unit == "ft"
+    results = evaluate_document("5 ft\n30 cm\n$sum")
+    assert results[-1].kind == "distance" and results[-1].unit == "cm"
+    assert results[-1].value == pytest.approx(182.4)
+
+
+@pytest.mark.parametrize(
+    ("line", "value", "unit"),
+    [
+        ("100 cm in m", 1.0, "m"),
+        ("1000 mm in m", 1.0, "m"),
+        ("-2.5 ft in cm", -76.2, "cm"),
+        ("1,5 centimetres in millimetres", 15.0, "mm"),
+        ("2 meters in feet", 6.561679790026246, "ft"),
+        ("1 foot in inches", 12.0, "inch"),
+    ],
+)
+def test_length_aliases_and_fractional_conversions(line: str, value: float, unit: str) -> None:
+    result = evaluate(line, {})
+    assert result.success, result.error
+    assert result.kind == "distance" and result.unit == unit
+    assert result.value == pytest.approx(value)
+
+
+@pytest.mark.parametrize("line", ["1 cm.__class__", "cm(1)"])
+def test_new_unit_names_do_not_expand_expression_security(line: str) -> None:
+    assert not evaluate(line, {}).success
 
 
 def test_distance_variable_roundtrips() -> None:
