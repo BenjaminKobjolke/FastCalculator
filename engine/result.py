@@ -45,6 +45,7 @@ class EvalResult:
     summary: bool = False
     statistic: str | None = None
     contributes_to_total: bool = True
+    referenced_names: tuple[str, ...] = ()
 
     @classmethod
     def ok(cls, value: float, assigned_name: str | None = None) -> EvalResult:

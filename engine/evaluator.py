@@ -15,6 +15,7 @@ from __future__ import annotations
 import ast
 import operator
 from collections.abc import Callable
+from dataclasses import replace
 
 from .currency import CURRENCY_UNAVAILABLE
 from .errors import (
@@ -91,6 +92,7 @@ def evaluate(line: str, scope: Scope) -> EvalResult:
         known = {*scope, *CONSTANTS, *FUNCTIONS, *UNITS, "_pct", "_time", "_to"}
         stripped_expr = strip_unknown_words(expr, known)
         tree = ast.parse(stripped_expr.expr, mode="eval")
+        referenced_names = _referenced_scope_names(tree, scope)
         inline_names = {node.id for node in ast.walk(tree) if isinstance(node, ast.Name)}
         statistic_names = {scope_key(item): item for item in STATISTIC_VARS}
         used_statistics = inline_names.intersection(statistic_names)
@@ -114,7 +116,7 @@ def evaluate(line: str, scope: Scope) -> EvalResult:
                 raise ValueError("radix output requires a whole, dimensionless number")
             if name is not None:
                 scope[name] = value
-            return EvalResult.from_radix(
+            result = EvalResult.from_radix(
                 value,
                 format_radix(int(value.mag), radix),
                 name,
@@ -123,18 +125,20 @@ def evaluate(line: str, scope: Scope) -> EvalResult:
                 statistic=statistic_names.get(direct_statistic) if direct_statistic else None,
                 contributes_to_total=not percent_ratio,
             )
+            return replace(result, referenced_names=referenced_names)
 
         if name is not None:
             scope[name] = value
         if percent_ratio:
-            return EvalResult.from_percent_ratio(
+            result = EvalResult.from_percent_ratio(
                 value,
                 assigned_name=name,
                 continued=continued,
                 summary=summary,
                 statistic=statistic_names.get(direct_statistic) if direct_statistic else None,
             )
-        return EvalResult.from_quantity(
+            return replace(result, referenced_names=referenced_names)
+        result = EvalResult.from_quantity(
             value,
             assigned_name=name,
             continued=continued,
@@ -142,6 +146,7 @@ def evaluate(line: str, scope: Scope) -> EvalResult:
             summary=summary,
             statistic=statistic_names.get(direct_statistic) if direct_statistic else None,
         )
+        return replace(result, referenced_names=referenced_names)
     except EmptyLineError:
         return EvalResult.fail("empty")
     except ZeroDivisionError:
@@ -168,6 +173,24 @@ def _unit_label(dropped: tuple[str, ...]) -> str | None:
     """
     distinct = set(dropped)
     return dropped[0] if len(distinct) == 1 else None
+
+
+def _referenced_scope_names(tree: ast.Expression, scope: Scope) -> tuple[str, ...]:
+    """List scope values read by the expression, in source order."""
+    call_targets = {
+        id(node.func) for node in ast.walk(tree) if isinstance(node, ast.Call)
+    }
+    names = sorted(
+        (
+            node
+            for node in ast.walk(tree)
+            if isinstance(node, ast.Name)
+            and id(node) not in call_targets
+            and node.id in scope
+        ),
+        key=lambda node: (node.lineno, node.col_offset),
+    )
+    return tuple(dict.fromkeys(node.id for node in names))
 
 
 def _reserved_unit_names() -> set[str]:

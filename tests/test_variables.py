@@ -1,4 +1,5 @@
 from engine import Scope, evaluate
+from engine.units import dimensionless
 
 
 def test_assignment_stores_and_reports_name() -> None:
@@ -16,6 +17,36 @@ def test_variable_reuse_across_calls() -> None:
     r = evaluate("x hoch 2", scope)
     assert r.success
     assert r.value == 100
+    assert r.referenced_names == ("x",)
+
+
+def test_references_report_scope_reads_in_expression_order() -> None:
+    scope: Scope = {}
+    evaluate("first = 2", scope)
+    evaluate("second = 3", scope)
+
+    result = evaluate("min(second; first) + second", scope)
+
+    assert result.success
+    assert result.referenced_names == ("second", "first")
+
+
+def test_reference_metadata_excludes_call_targets_and_unread_scope_names() -> None:
+    scope: Scope = {"unused": 9}
+    result = evaluate("min(3; unused)", scope)
+
+    assert result.success
+    assert result.referenced_names == ("unused",)
+
+
+def test_inline_scope_names_are_reported_but_failures_are_empty() -> None:
+    scope: Scope = {"_inline_prev": dimensionless(4), "price": dimensionless(2)}
+
+    result = evaluate("$prev + price", scope)
+    failed = evaluate("price / 0", scope)
+
+    assert result.referenced_names == ("_inline_prev", "price")
+    assert failed.referenced_names == ()
 
 
 def test_assignment_with_expression_rhs() -> None:
@@ -24,6 +55,7 @@ def test_assignment_with_expression_rhs() -> None:
     evaluate("b = a * 4", scope)
     assert scope["a"] == 5
     assert scope["b"] == 20
+    assert evaluate("b = 2", scope).referenced_names == ()
 
 
 def test_unknown_variable_errors() -> None:
@@ -37,6 +69,7 @@ def test_user_scope_shadows_constant() -> None:
     evaluate("e = 5", scope)
     r = evaluate("e + 1", scope)
     assert r.value == 6
+    assert r.referenced_names == ("e",)
 
 
 def test_unit_names_and_aliases_are_reserved_for_assignments() -> None:

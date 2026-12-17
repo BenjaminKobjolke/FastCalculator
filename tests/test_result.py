@@ -7,6 +7,7 @@ def test_ok_sets_value_and_success() -> None:
     assert r.value == 5.0
     assert r.error is None
     assert r.assigned_name is None
+    assert r.referenced_names == ()
 
 
 def test_ok_with_assigned_name() -> None:

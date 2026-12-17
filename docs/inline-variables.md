@@ -186,25 +186,37 @@ line rather than erroring, and plain-number groups behave exactly as before. See
 
 ## Formatting
 
-A `$sum` or statistic line **inherits the decimal style of its current group**. When the line
-carries no decimals of its own, it borrows the separator and place-count of the
-lines above it, so a `,00` group keeps `,00` down through its total:
+A `$sum` or statistic line **inherits the decimal style of its current group**. A line
+that reads a named variable or `$prev` inherits the effective decimal style of that
+source. This keeps saved values consistent when they are reused in a later group:
 
 ```
 Angebot: 2000,00 Euro     -> 2000,00 Euro
 Discount: $sum - 35%      -> 1300,00   (inherits ",00" from the group)
+
+price = 20,00             -> 20,00
+price / 4                 -> 5,00
 ```
 
 Rules:
 
-- Only lines that **reference a `$`-variable** inherit — a plain `5 * 3` is not
-  reformatted by a `,00` group. The blank line carrying a group total inherits
-  too, so a `,00` group totals `,00`.
+- Named variables keep the effective style of their latest successful assignment,
+  including inherited style. A failed reassignment leaves the prior value and style
+  available. Self-reassignment reads the old binding before replacing it.
+- `$prev` keeps the style of the exact prior quantity it reads, including a displayed
+  group total. Blank lines, errors and comparisons do not clear that remembered style;
+  a successful plain number does.
+- Lines using `$sum` or a statistic inherit the current group's style. A blank line
+  carries the closing group's style before resetting group style. Remembered variable
+  and `$prev` styles remain available across that reset.
+- A variable-only or `$prev`-only expression does not adopt an unrelated group's style.
+  For multiple styled references, the largest decimal-place count wins and the last
+  styled reference supplies the separator and grouping. Plain references do not erase
+  another reference's decimal style.
 - A line with **its own decimals wins**: `$sum + 1,5` uses one place, not the
-  group's two.
+  group's two. `/round` can cap displayed decimals without changing stored values.
 - A group with **no decimals stays integer**: `$sum` over `10` / `20` is `30`.
-- A **blank line resets** current-group style. `$total` instead uses counted
-  completed-group style across blank lines.
+- `$total` uses counted completed-group style across blank lines.
 
 ## Autocomplete
 
@@ -255,8 +267,8 @@ security boundary) is untouched.
   the current group.
 - `gui/result_formatting.py` — `Style`, `inherited_styles()` and `format_result()`
   keep pane and clipboard output consistent. Evaluation outcomes determine which
-  styles count for completed groups; current-group inheritance keeps its own
-  existing behavior.
+  styles count for completed groups; assignment and previous-result styles follow
+  successful source values across group boundaries.
 - `gui/syntax.py` — the `inline` token category and its `$`-token regex group.
 - `gui/themes.py` — the `inline` color field, per-theme values, and
   `syntax_colors()` entry.

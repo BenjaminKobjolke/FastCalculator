@@ -11,10 +11,10 @@ from gui.document_evaluator import (
 
 def _formatted(text: str) -> list[str]:
     """Render a whole document the way the GUI does: each result formatted with
-    its own line and the inherited group decimal style."""
+    its own line and the resolved source/group decimal style."""
     lines = text.split("\n")
     results = evaluate_document(text)
-    styles = inherited_styles(lines)
+    styles = inherited_styles(lines, results)
     return [
         format_result(r, line, style)
         for line, r, style in zip(lines, results, styles, strict=False)

@@ -7,6 +7,7 @@ from collections.abc import Sequence
 from typing import NamedTuple
 
 from engine import EvalResult
+from engine.inline import scope_key
 from engine.inline_usage import uses_inline_var
 from engine.numbers import grouping_separator, strip_grouping
 from engine.preprocess import has_inline_var, starts_with_binary_op
@@ -28,28 +29,51 @@ _THOUSANDS_RE = re.compile(r"(?<=\d)(?=(?:\d{3})+$)")
 def inherited_styles(
     lines: list[str], results: Sequence[EvalResult] | None = None
 ) -> list[Style | None]:
-    """Return each line's inherited style from its current or completed groups.
+    """Resolve effective decimal styles for each line in document order.
 
-    Current-group formatting keeps the existing input-based behavior. Completed
-    group formatting records only successful quantity contributors, excluding
-    failed lines, comparisons, statistics, percent ratios and direct `$total`
-    readouts.
+    Group styles serve aggregate readouts; variable assignments and `$prev`
+    keep the effective style of the successful result they refer to.
     """
     styles: list[Style | None] = []
+    assignment_styles: dict[str, Style | None] = {}
     current = _PLAIN_STYLE
     current_counted = _PLAIN_STYLE
     current_has_counted_style = False
     completed = _PLAIN_STYLE
+    previous: Style | None = None
     for index, line in enumerate(lines):
-        style = _input_decimal_style(line)
+        input_style = _input_decimal_style(line)
         blank = not line.strip()
         total_readout = uses_inline_var(line, "total")
-        inherits = blank or has_inline_var(line) or starts_with_binary_op(line)
-        inherited = completed if total_readout else current
-        if style.places is None and inherited.places is not None and (inherits or total_readout):
-            styles.append(inherited)
-        else:
-            styles.append(None)
+        result = results[index] if results is not None and index < len(results) else None
+        source_style = _referenced_style(
+            result.referenced_names if result is not None else (),
+            assignment_styles,
+            current,
+            completed,
+            previous,
+        )
+        effective = input_style if input_style.places is not None else source_style
+        if input_style.places is None and source_style is None:
+            if blank:
+                effective = current
+            elif results is None and (has_inline_var(line) or starts_with_binary_op(line)):
+                effective = completed if total_readout else current
+            elif result is not None and not result.referenced_names:
+                if total_readout:
+                    effective = completed
+                elif has_inline_var(line) or starts_with_binary_op(line):
+                    effective = current
+        styles.append(effective if effective is not None and effective.places is not None else None)
+
+        effective_result_style = effective if effective is not None else _PLAIN_STYLE
+        if result is not None and result.success and result.assigned_name is not None:
+            assignment_styles[result.assigned_name] = (
+                effective if effective is not None and effective.places is not None else None
+            )
+        if result is not None and result.success and result.quantity is not None:
+            previous = effective if effective is not None and effective.places is not None else None
+
         if blank:
             if current_has_counted_style:
                 completed = _merge_style(completed, current_counted)
@@ -57,13 +81,37 @@ def inherited_styles(
             current_counted = _PLAIN_STYLE
             current_has_counted_style = False
             continue
-        if style.places is not None and not total_readout:
-            current = _merge_style(current, style)
+        if input_style.places is not None and not total_readout:
+            current = _merge_style(current, input_style)
         if _is_counted_contributor(index, total_readout, results):
-            if style.places is not None:
-                current_counted = _merge_style(current_counted, style)
+            if effective_result_style.places is not None:
+                current = _merge_style(current, effective_result_style)
+                current_counted = _merge_style(current_counted, effective_result_style)
                 current_has_counted_style = True
     return styles
+
+
+def _referenced_style(
+    names: tuple[str, ...],
+    assignments: dict[str, Style | None],
+    current: Style,
+    completed: Style,
+    previous: Style | None,
+) -> Style | None:
+    """Merge source styles in expression order; plain values do not erase style."""
+    resolved: Style | None = None
+    for name in names:
+        if name == scope_key("prev"):
+            source = previous
+        elif name == scope_key("total"):
+            source = completed
+        elif name.startswith("_inline_"):
+            source = current
+        else:
+            source = assignments.get(name)
+        if source is not None and source.places is not None:
+            resolved = source if resolved is None else _merge_style(resolved, source)
+    return resolved
 
 
 def _is_counted_contributor(
@@ -153,7 +201,7 @@ def _format_mmss(seconds: float) -> str:
 
 def _format_quantity(value: float, line: str | None, inherited: Style | None) -> str:
     style = _input_decimal_style(line)
-    if style.sep == "." and inherited is not None:
+    if style.places is None and inherited is not None:
         style = inherited
     return _grouped(f"{value:.4g}".replace(".", style.sep), style)
 
