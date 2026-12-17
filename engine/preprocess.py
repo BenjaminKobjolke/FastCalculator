@@ -8,7 +8,8 @@ Pipeline (strict order):
   3. comma-decimal normalize: a comma between two digits becomes '.'
      (both ',' and '.' mean decimal point — the whole point of this app)
      then "10 percent" / "10 Prozent" -> "10%", before the percent phrases
-  4. conversion: "<expr> in|to <unit>" -> "_to(<expr>, <Name>)" (captured first,
+  4. currency amounts: "900 $" / "$900" -> "(900 * _cur_usd)"
+     conversion: "<expr> in|to <unit>" -> "_to(<expr>, <Name>)" (captured first,
      before the unit/pace steps can mangle the target)
   5. time literals: "mm:ss" / "h:mm:ss" -> "_time(<seconds>)"; with a
      pace suffix, the whole time-over-distance value is parenthesized

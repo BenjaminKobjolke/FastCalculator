@@ -20,11 +20,13 @@ use it inside any expression.
 Statistics describe successful quantity results above them. Non-continuation rows
 that use a statistic or `$prev` are derived readouts: they update `$prev`, but do not
 change the running total, contributor count, unit labels, or later statistics.
-Empty groups have no statistics;
-`$count` is also undefined. Incompatible dimensions keep the count but make value
-statistics undefined until a blank line resets the group. Continuation rows contribute
-their resulting value once. `$avg` is the arithmetic mean of the same values. Population
-standard deviation divides the squared deviations by the number of values.
+Empty groups have no statistics; `$count` is also undefined. Incompatible
+dimensions keep the count but make value statistics undefined until a blank line
+resets the group. When a group mixes currencies without rates, `$sum`, `$avg`,
+`$min`, `$max`, `$median`, and `$stdev` show the currency hint; `$count` remains
+available. Continuation rows contribute their resulting value once. `$avg` is the
+arithmetic mean of the same values. Population standard deviation divides the
+squared deviations by the number of values.
 
 ```
 320\n356\n55\n150\n$min     -> 55\n$max     -> 356\n$count   -> 4\n$median  -> 235\n$stdev   -> 123.1064072\n          -> 881
@@ -171,7 +173,8 @@ comparisons, and readouts cannot change later `$total` formatting.
 ## Units
 
 The running total is **unit-aware**, so `$sum` (and leading-operator lines like
-`* 2` or `- 5 km`) carry units through a group:
+`* 2` or `- 5 km`) carry units through a group. Same-currency amounts are
+compatible without rates; mixing currencies needs rates:
 
 ```
 5 km
@@ -181,8 +184,10 @@ $sum             -> 8 km
 
 A group of a single unit sums in that unit. Adding a **dimension-incompatible**
 result (e.g. a pace after a distance) is undefined — the total restarts from that
-line rather than erroring, and plain-number groups behave exactly as before. See
-[running.md](running.md).
+line rather than erroring. A group that mixes currencies without rates keeps a
+currency-unavailable total and shows the hint rather than displaying only its
+last amount. Plain-number groups behave exactly as before. See
+[running.md](running.md) and [currency.md](currency.md).
 
 ## Formatting
 
@@ -250,7 +255,10 @@ security boundary) is untouched.
   line order. It keeps a per-group running total **as a `Quantity`** (so units
   flow through — [Units](#units)), resets it on blank lines, and writes it into
   `scope[_SUM_KEY]` **before** each `evaluate()` call, folding the line's own
-  `result.quantity` in afterward (restarting on a dimension mismatch). `$prev`
+  `result.quantity` in afterward. `gui/group_statistics.py` owns `add_to_total()`
+  (which restarts on a dimension mismatch but preserves a mixed-currency marker)
+  and `group_total_result()` (which turns that marker into the localized currency
+  hint). `$prev`
   receives the nearest prior result quantity and is not reset between groups;
   `$avg` receives the current group's compatible total divided by its contributing
   result count. Non-continuation rows using a statistic or `$prev` do not contribute
@@ -258,9 +266,7 @@ security boundary) is untouched.
   becomes `$prev`. Explicit `$sum` and leading-operator continuations replace the
   total even when they use either kind of derived value. Missing values are removed
   from scope so the evaluator reports
-  them as unknown names.
-  `_group_total_result()` turns that total into the blank line's own result
-  (`_MIN_TOTAL_LINES` is the two-line display guard). `CompletedGroupTotal`
+  them as unknown names. `CompletedGroupTotal`
   commits each nonempty group's final quantity on its closing blank line,
   including singleton groups, and rejects incompatible completed dimensions
   without exposing a partial result. Direct total readouts do not contribute to

@@ -1,7 +1,7 @@
 """Unit/dimension-tracking value type for the calculator engine.
 
 Pure stdlib, no GUI. A `Quantity` carries a magnitude in *canonical base units*
-(meter, second, kilogram, euro, calendar day) plus a five-part dimension. Plain numbers are
+(meter, second, kilogram, euro, calendar day) plus dimensional exponents. Plain numbers are
 dimensionless quantities that compare numerically equal to a `float`, so the
 engine and its callers keep working as if values were still floats.
 
@@ -14,23 +14,35 @@ whitelist walker (the security boundary) is unchanged.
 from __future__ import annotations
 
 import ast
-import math
-import operator
-from collections.abc import Callable
 from dataclasses import dataclass
+from typing import NamedTuple
 
-from .errors import IncompatibleUnitsError, UnsafeExpressionError
+from .errors import CurrencyUnavailableError, IncompatibleUnitsError, UnsafeExpressionError
 
-# Dimension = integer exponents over length, time, mass, money and calendar days.
-Dim = tuple[int, int, int, int, int]
-DIMLESS: Dim = (0, 0, 0, 0, 0)
-LENGTH: Dim = (1, 0, 0, 0, 0)
-TIME: Dim = (0, 1, 0, 0, 0)
-MASS: Dim = (0, 0, 1, 0, 0)
-MONEY: Dim = (0, 0, 0, 1, 0)
-CALENDAR_DAY: Dim = (0, 0, 0, 0, 1)
-SPEED: Dim = (1, -1, 0, 0, 0)  # length / time
-PACE: Dim = (-1, 1, 0, 0, 0)  # time / length
+
+class Dim(NamedTuple):
+    """Integer exponents over length, time, mass, money and calendar days.
+
+    `currency` is empty for euro-based money (and when no money is involved).
+    A currency without a rate sets its code, so it never mixes with another one.
+    """
+
+    length: int = 0
+    time: int = 0
+    mass: int = 0
+    money: int = 0
+    calendar_day: int = 0
+    currency: str = ""
+
+
+DIMLESS = Dim()
+LENGTH = Dim(length=1)
+TIME = Dim(time=1)
+MASS = Dim(mass=1)
+MONEY = Dim(money=1)
+CALENDAR_DAY = Dim(calendar_day=1)
+SPEED = Dim(length=1, time=-1)
+PACE = Dim(length=-1, time=1)
 
 
 @dataclass(frozen=True)
@@ -135,12 +147,28 @@ def require_number(q: Quantity) -> float:
     return q.mag
 
 
-def _add_dims(a: Dim, b: Dim) -> Dim:
-    return tuple(x + y for x, y in zip(a, b, strict=True))  # type: ignore[return-value]
+def _combine_dims(a: Dim, b: Dim, sign: int) -> Dim:
+    """Dimension of a product (`sign` 1) or quotient (`sign` -1)."""
+    if a.money and b.money and a.currency != b.currency:
+        raise CurrencyUnavailableError
+    money = a.money + sign * b.money
+    return Dim(
+        a.length + sign * b.length,
+        a.time + sign * b.time,
+        a.mass + sign * b.mass,
+        money,
+        a.calendar_day + sign * b.calendar_day,
+        (a.currency or b.currency) if money else "",
+    )
 
 
-def _sub_dims(a: Dim, b: Dim) -> Dim:
-    return tuple(x - y for x, y in zip(a, b, strict=True))  # type: ignore[return-value]
+def require_same_dim(a: Dim, b: Dim) -> None:
+    """Reject different dimensions; currencies that differ only by rate say so."""
+    if a == b:
+        return
+    if a._replace(currency="") == b._replace(currency=""):
+        raise CurrencyUnavailableError
+    raise IncompatibleUnitsError("incompatible units")
 
 
 def _pick_unit(dim: Dim, left: Quantity, right: Quantity) -> Unit | None:
@@ -169,8 +197,7 @@ def _add_sub(op: type[ast.operator], left: Quantity, right: Quantity) -> Quantit
         # A duration adjusts a pace per the pace's own display distance.
         unit = left.unit or _DEFAULT_UNIT[PACE]
         right = Quantity(right.mag * unit.factor, PACE, unit)
-    if left.dim != right.dim:
-        raise IncompatibleUnitsError("incompatible units")
+    require_same_dim(left.dim, right.dim)
     mag = left.mag + right.mag if op is ast.Add else left.mag - right.mag
     return Quantity(mag, left.dim, right.unit or left.unit)
 
@@ -195,12 +222,12 @@ def apply_binop(op: type[ast.operator], left: Quantity, right: Quantity) -> Quan
         scaled = _time_times_distance(left, right)
         if scaled is not None:
             return scaled
-        dim = _add_dims(left.dim, right.dim)
+        dim = _combine_dims(left.dim, right.dim, 1)
         return Quantity(left.mag * right.mag, dim, _pick_unit(dim, left, right))
     if op is ast.Div:
         if right.mag == 0:
             raise ZeroDivisionError("division by zero")
-        dim = _sub_dims(left.dim, right.dim)
+        dim = _combine_dims(left.dim, right.dim, -1)
         unit = _pick_unit(dim, left, right)
         if left.dim == TIME and right.dim == LENGTH:
             if right.unit == UNITS["mi"]:
@@ -217,40 +244,15 @@ def apply_binop(op: type[ast.operator], left: Quantity, right: Quantity) -> Quan
     raise UnsafeExpressionError("unsupported operator")
 
 
-_COMPARERS: dict[type[ast.cmpop], Callable[[float, float], bool]] = {
-    ast.Lt: operator.lt,
-    ast.Gt: operator.gt,
-    ast.LtE: operator.le,
-    ast.GtE: operator.ge,
-}
-
-
-def compare(op: type[ast.cmpop], left: Quantity, right: Quantity) -> bool:
-    """One comparison over same-dimension quantities ("5 km == 5000 m").
-
-    Magnitudes are canonical, so no conversion is needed. Equality tolerates
-    float noise via `isclose` (0.1 + 0.2 == 0.3 is true). The percent flag is
-    deliberately ignored — comparisons never apply the Numi "+19%" rule, which
-    is why this does not reuse `apply_binop(Sub)`.
-    """
-    if left.dim != right.dim:
-        raise IncompatibleUnitsError("incompatible units")
-    if op is ast.Eq or op is ast.NotEq:
-        eq = math.isclose(left.mag, right.mag, rel_tol=1e-9, abs_tol=1e-12)
-        return eq if op is ast.Eq else not eq
-    fn = _COMPARERS.get(op)
-    if fn is None:
-        raise UnsafeExpressionError("unsupported comparison")
-    return fn(left.mag, right.mag)
-
-
 def convert(q: Quantity, target: Quantity) -> Quantity:
     """Re-express a quantity in a target unit, including speed/pace reciprocals."""
     if target.unit is None:
         raise IncompatibleUnitsError("incompatible units")
-    if q.dim != target.dim:
+    try:
+        require_same_dim(q.dim, target.dim)
+    except IncompatibleUnitsError:
         if (q.dim, target.dim) not in ((SPEED, PACE), (PACE, SPEED)):
-            raise IncompatibleUnitsError("incompatible units")
+            raise
         if q.mag == 0:
             raise ZeroDivisionError("division by zero")
         return Quantity(1.0 / q.mag, target.dim, target.unit)

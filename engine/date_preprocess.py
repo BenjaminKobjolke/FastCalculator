@@ -10,7 +10,9 @@ from .dates import CALENDAR_UNIT_ALIASES, RELATIVE_DATE_NAMES
 _DATE = re.compile(r"@(?:(\d{4})-(\d{2})-(\d{2})|(\d{2})\.(\d{2})\.(\d{4}))")
 _BAD_DATE = re.compile(r"@(\S+)")
 _WORD = re.compile(r"\b(today|tomorrow|yesterday|heute|morgen|gestern)\b", re.I)
-_OFFSET = re.compile(r"(?<![\w.])(\d+(?:\.\d+)?)\s+(day|days|tag|tage|tagen|week|weeks|woche|wochen|month|months|monat|monate|monaten|year|years|jahr|jahre|jahren)\b", re.I)
+_OFFSET = re.compile(
+    rf"(?<![\w.])(\d+(?:\.\d+)?)\s+({'|'.join(CALENDAR_UNIT_ALIASES)})\b", re.I
+)
 
 
 def rewrite_dates(expr: str) -> str:

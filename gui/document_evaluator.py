@@ -7,26 +7,22 @@ editing an earlier line correctly updates every line that depends on it.
 
 from __future__ import annotations
 
-import ast
 from collections.abc import Mapping, Sequence
 from dataclasses import replace
 
 from engine import EvalResult, evaluate
-from engine.currency import CURRENCY_UNAVAILABLE, currency_scope
-from engine.errors import IncompatibleUnitsError
+from engine.currency import currency_scope
+from engine.errors import CURRENCY_UNAVAILABLE
 from engine.inline import STATISTIC_VARS, scope_key
 from engine.inline_usage import uses_inline_var
-from engine.units import PACE, TIME, Quantity, apply_binop, dimensionless
+from engine.units import PACE, TIME, Quantity, dimensionless
 from gui.grand_total import TOTAL_UNIT_CONFLICT, CompletedGroupTotal
-from gui.group_statistics import GroupStatistics
+from gui.group_statistics import GroupStatistics, add_to_total, group_total_result
 from gui.result_formatting import format_result, inherited_styles
 
 _SUM_KEY = scope_key("sum")
 _PREV_KEY = scope_key("prev")
 _TOTAL_KEY = scope_key("total")
-_MIN_TOTAL_LINES = 2
-
-
 def evaluate_document(text: str, rates: Mapping[str, float] | None = None) -> list[EvalResult]:
     """Evaluate lines, excluding derived readouts from group contributions.
 
@@ -48,7 +44,7 @@ def evaluate_document(text: str, rates: Mapping[str, float] | None = None) -> li
             if contributing:
                 label = next(iter(labels)) if len(labels) == 1 else None
                 completed_total.add_group(group_total, label)
-            result = _group_total_result(group_total, contributing, labels, assigns)
+            result = group_total_result(group_total, contributing, labels, assigns)
             results.append(result)
             if result.success and result.quantity is not None:
                 previous = result.quantity
@@ -120,21 +116,8 @@ def evaluate_document(text: str, rates: Mapping[str, float] | None = None) -> li
                 if {group_total.dim, result.quantity.dim} == {TIME, PACE}:
                     group_total = result.quantity
                     continue
-                try:
-                    group_total = apply_binop(ast.Add, group_total, result.quantity)
-                except IncompatibleUnitsError:
-                    group_total = result.quantity
+                group_total = add_to_total(group_total, result.quantity)
     return results
-
-
-def _group_total_result(
-    total: Quantity, contributing: int, labels: set[str], assigns: bool
-) -> EvalResult:
-    """Build the visible subtotal for a non-assignment group with two values."""
-    if assigns or contributing < _MIN_TOTAL_LINES:
-        return EvalResult.fail("empty")
-    label = next(iter(labels)) if len(labels) == 1 else None
-    return EvalResult.from_quantity(total, unit_label=label)
 
 
 def pane_texts(

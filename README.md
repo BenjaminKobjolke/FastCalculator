@@ -50,8 +50,9 @@ natural-language operators in **English and German**.
   Statistic rows leave the total unchanged. `$stdev` is population standard deviation.
   Type `$` to autocomplete. See [docs/inline-variables.md](docs/inline-variables.md).
 - **Mass and currency conversions** — convert `5 lb in kg` or `100 usd in eur`.
-  Currency downloads from the ECB are off by default; `/currency-rates on`
-  enables daily rates, which are cached for offline use. See
+  Amounts in one currency add without rates; rates are needed to convert or mix
+  currencies. ECB downloads are off by default; `/currency-rates on` enables
+  daily rates, which are cached for offline use. See
   [docs/currency.md](docs/currency.md).
 - **Automatic group totals** — the blank line that closes a block carries that
   block's total, so nothing needs typing. Physical units such as mass and euro
@@ -186,7 +187,8 @@ in `tools/create_media/fastcalculator.json` — no code changes.
 ```
 engine/    pure evaluation library (stdlib only, no GUI, no third-party deps)
   preprocess.py  , -> .  ;  $sum -> _inline_sum  ;  postfix % -> _pct(...)  ;  ; -> ,  ;  words  ;  ^ -> **
-  evaluator.py   evaluate(line, scope) + ast whitelist walker (security boundary)
+  evaluator.py   evaluate(line, scope): one line -> EvalResult
+  walker.py      ast whitelist walker (security boundary)
   words.py       operator word map (English + German), data-only
   functions.py   whitelisted functions + constants, data-only
   inline.py      inline $-variable names ($sum, $prev, $avg), data-only

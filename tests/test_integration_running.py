@@ -8,6 +8,7 @@ from collections.abc import Callable
 import pytest
 
 from engine import Scope, evaluate
+from engine.units import PACE
 from gui.document_evaluator import evaluate_document, pane_texts
 
 
@@ -103,7 +104,7 @@ def test_converted_pace_variable_and_previous_result_keep_quantity_precision() -
     results = evaluate_document("\n".join(lines))
     assert results[0].success and results[0].quantity is not None
     assert results[0].quantity.mag == pytest.approx(0.3)
-    assert results[0].quantity.dim == (-1, 1, 0, 0)
+    assert results[0].quantity.dim == PACE
     assert results[2].value == pytest.approx(12)
     assert results[4].value == pytest.approx(3000)
 

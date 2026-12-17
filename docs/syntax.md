@@ -261,9 +261,16 @@ when it follows a value and holds at least one unknown word. `2 * (x)` with a
 defined `x` and `sqrt (x)` stay math. A typo in such a group is ignored too:
 `100 (1 + mwts)` gives `100`.
 
-Mass and currency words are real units, unlike display labels. Currency
-conversion uses daily ECB rates when downloads are enabled; see
-[currency.md](currency.md).
+Mass and currency words are real units, unlike display labels. Amounts in one
+currency add without a rate, and the symbols `$`, `£`, `€`, and `¥` can precede
+the number:
+
+```
+$900 + $100 -> 1000 $
+```
+
+Converting or mixing currencies uses daily ECB rates when downloads are enabled;
+see [currency.md](currency.md).
 
 ## Lines that produce nothing
 

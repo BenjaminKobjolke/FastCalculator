@@ -47,11 +47,11 @@ rule never applies inside a comparison.
 
 ## Implementation
 
-- `engine/units.py` — `compare()`: dimension check + `math.isclose` equality on
+- `engine/comparison.py` — `compare()`: dimension check + `math.isclose` equality on
   canonical magnitudes; ordering via `operator.lt/gt/le/ge`.
 - `engine/evaluator.py` — a top-level `ast.Compare` is handled by
-  `_eval_compare()`; `_eval_node` (the whitelist walker, the security boundary)
-  never sees a Compare, so nested/chained forms stay rejected by default.
+  `_eval_compare()`; `eval_node` in `engine/walker.py` (the whitelist walker, the
+  security boundary) never sees a Compare, so nested/chained forms stay rejected by default.
 - `engine/words.py` — `equals` / `ist gleich` → `==` in `WORD_OPERATORS`
   (rewritten in preprocessing like every word operator; colored for free by
   `gui/syntax.py`), plus the `BOOL_TEXT` language map.

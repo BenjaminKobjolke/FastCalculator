@@ -112,6 +112,27 @@ def test_mixed_feature_currency_without_rates_shows_hint() -> None:
     ]
 
 
+def test_dollar_budget_with_prefix_amounts_needs_no_rates() -> None:
+    lines = [
+        "income = $2300",
+        "20% of income",
+        "",
+        "Rent: $900",
+        "Food: $350.50",
+        "",
+    ]
+    results = evaluate_document("\n".join(lines))
+
+    assert pane_texts(lines, results, currency_hint="currency off: /currency-rates on") == [
+        "2300 $",
+        "460 $",
+        "",
+        "900 $",
+        "350.50 $",
+        "1250.50 $",
+    ]
+
+
 def test_percent_ratio_pane_and_clipboard_use_the_same_display() -> None:
     lines = ["50 as % of 200"]
     results = evaluate_document(lines[0])

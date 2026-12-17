@@ -15,7 +15,6 @@ from engine.dates import (
     month_offset,
     shift_date,
 )
-from engine.errors import IncompatibleUnitsError
 from engine import evaluate
 from engine.units import (
     CALENDAR_DAY,
@@ -149,3 +148,28 @@ def test_day_and_week_names_stay_reserved_for_assignments() -> None:
     for alias in ("day", "days", "week", "weeks", "Tag", "Tage", "Woche", "Wochen"):
         assert not evaluate(f"{alias} = 3", {}).success
 
+
+@pytest.mark.parametrize(
+    ("expression", "expected"),
+    [
+        ("@2027-01-01 + 3 days", date(2027, 1, 4)),
+        ("@2027-01-08 - 1 week", date(2027, 1, 1)),
+        ("today + 2 days", date(2026, 12, 19)),
+    ],
+)
+def test_date_shifts_by_whole_day_quantities(expression: str, expected: date) -> None:
+    result = evaluate(expression, {}, today=date(2026, 12, 17))
+
+    assert result.success and result.calendar_date == expected
+
+
+@pytest.mark.parametrize(
+    ("expression", "error"),
+    [
+        ("@2027-01-01 + 1.5 days", "date shifts require whole days"),
+        ("@9999-12-31 + 1 day", "date out of range"),
+        ("@2027-01-01 + 3", "unsupported date operation"),
+    ],
+)
+def test_invalid_date_shifts_fail_without_raising(expression: str, error: str) -> None:
+    assert evaluate(expression, {}).error == error

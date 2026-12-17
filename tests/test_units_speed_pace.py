@@ -6,6 +6,7 @@ import ast
 
 import pytest
 
+from engine.comparison import compare
 from engine.errors import IncompatibleUnitsError
 from engine.units import (
     LENGTH,
@@ -15,7 +16,6 @@ from engine.units import (
     Quantity,
     Unit,
     apply_binop,
-    compare,
     convert,
     unit_quantity,
 )

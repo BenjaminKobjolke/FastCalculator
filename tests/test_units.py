@@ -7,6 +7,7 @@ import math
 
 import pytest
 
+from engine.comparison import compare
 from engine.errors import IncompatibleUnitsError, UnsafeExpressionError
 from engine.units import (
     DIMLESS,
@@ -19,7 +20,6 @@ from engine.units import (
     UNITS,
     Quantity,
     apply_binop,
-    compare,
     convert,
     dimensionless,
     render,

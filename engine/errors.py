@@ -23,13 +23,20 @@ class UnknownNameError(EngineError):
     """A variable or constant name could not be resolved."""
 
 
-class CurrencyUnavailableError(UnknownNameError):
-    """A currency name has no rate in the caller-provided scope."""
-
-
 class UnknownFunctionError(EngineError):
     """A function call referenced a name outside the whitelist."""
 
 
 class IncompatibleUnitsError(EngineError):
     """An operation mixed quantities of incompatible dimensions (km + s)."""
+
+
+# `EvalResult.error` text the GUI replaces with its localized rate hint.
+CURRENCY_UNAVAILABLE = "currency unavailable"
+
+
+class CurrencyUnavailableError(IncompatibleUnitsError):
+    """A currency would have to be converted, but its rate is missing."""
+
+    def __init__(self) -> None:
+        super().__init__(CURRENCY_UNAVAILABLE)

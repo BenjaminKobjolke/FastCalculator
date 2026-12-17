@@ -8,7 +8,8 @@ Public API:
 
 from __future__ import annotations
 
-from .evaluator import Scope, evaluate
+from .evaluator import evaluate
 from .result import EvalResult
+from .walker import Scope
 
 __all__ = ["evaluate", "EvalResult", "Scope"]

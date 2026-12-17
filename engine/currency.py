@@ -6,11 +6,9 @@ import math
 import re
 from collections.abc import Mapping
 
-from .units import MONEY, Quantity, Unit
+from .units import Dim, MONEY, Quantity, Unit, unit_quantity
 
-CURRENCY_UNAVAILABLE = "currency unavailable"
-
-# Surface words map to stable ISO codes. Symbols are suffix-only in expressions.
+# Surface words map to stable ISO codes.
 CURRENCY_CODES: dict[str, str] = {
     "usd": "USD",
     "dollar": "USD",
@@ -97,9 +95,18 @@ _CURRENCY_ALIAS_TO_NAME: dict[str, str] = {
 }
 
 _CURRENCY_ALT = "|".join(re.escape(word) for word in sorted(CURRENCY_CODES, key=len, reverse=True))
-_CURRENCY_AMOUNT_RE = re.compile(
+_SUFFIX_RE = re.compile(
     r"(\d+(?:\.\d+)?)\s*(" + _CURRENCY_ALT + r")(?![A-Za-z])", re.IGNORECASE
 )
+# "$900": a symbol glued in front of a number. "A$900" and "$900 cad" name another
+# currency, so they stay unrewritten (an error) instead of becoming US dollars.
+_PREFIX_RE = re.compile(
+    r"(?<!\w)([$£€¥])(\d+(?:\.\d+)?)(?!\.?\d|\s*(?:" + _CURRENCY_ALT + r")(?![A-Za-z]))",
+    re.IGNORECASE,
+)
+
+# Value of a group total whose lines use currencies that cannot be converted.
+MIXED_MONEY = Quantity(0.0, Dim(money=1, currency="mixed"))
 
 
 def currency_name(word: str) -> str | None:
@@ -109,15 +116,22 @@ def currency_name(word: str) -> str | None:
 
 
 def rewrite_currency_amounts(expression: str) -> str:
-    """Convert currency amounts to products: "5 usd" -> "(5 * _cur_usd)"."""
-    return _CURRENCY_AMOUNT_RE.sub(
-        lambda match: f"({match.group(1)} * {currency_name(match.group(2))})", expression
+    """Rewrite "900 $" and "$900" to "(900 * _cur_usd)"."""
+    expression = _PREFIX_RE.sub(
+        lambda match: f"({match[2]} * {currency_name(match[1])})", expression
+    )
+    return _SUFFIX_RE.sub(
+        lambda match: f"({match[1]} * {currency_name(match[2])})", expression
     )
 
 
 def currency_scope(rates: Mapping[str, float]) -> dict[str, Quantity]:
-    """Build unit quantities from ECB-style rates (foreign units per EUR)."""
-    scope: dict[str, Quantity] = {}
+    """Build currency units; an unpriced currency only adds up with itself."""
+    scope = {
+        f"_cur_{code.lower()}": _unit_quantity(code, 1.0, Dim(money=1, currency=code))
+        for code in CURRENCY_SYMBOLS
+        if code != "EUR"
+    }
     for code, rate in rates.items():
         normalized = code.upper()
         if normalized not in CURRENCY_SYMBOLS:
@@ -126,7 +140,9 @@ def currency_scope(rates: Mapping[str, float]) -> dict[str, Quantity]:
             continue
         if not math.isfinite(rate) or rate <= 0:
             raise ValueError(f"invalid currency rate: {code}")
-        name = f"_cur_{normalized.lower()}"
-        unit = Unit(CURRENCY_SYMBOLS[normalized], 1 / rate, MONEY, "money")
-        scope[name] = Quantity(unit.factor, MONEY, unit)
+        scope[f"_cur_{normalized.lower()}"] = _unit_quantity(normalized, 1 / rate, MONEY)
     return scope
+
+
+def _unit_quantity(code: str, factor: float, dim: Dim) -> Quantity:
+    return unit_quantity(Unit(CURRENCY_SYMBOLS[code], factor, dim, "money"))

@@ -215,7 +215,7 @@ units are modeled as **whitelisted names**, never strings.
   `(_time(<seconds>) / <distance unit>)`, unit words → `(<n> * <name>)`,
   `in`/`to` → `_to(<expr>, <name>)`. A unit word is
   rewritten only when known, so unknown trailing words still get stripped.
-- `engine/evaluator.py` — the walker returns `Quantity`; unit names resolve like
+- `engine/walker.py` — the walker returns `Quantity`; unit names resolve like
   constants; `_time`/`_to` are special-cased calls beside `_pct`. No new AST node
   types, so the security boundary is unchanged.
 - `engine/result.py` — `EvalResult` carries `kind`, `unit`, and the raw
