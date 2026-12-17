@@ -57,6 +57,7 @@ def evaluate(
         raw_expr, as_percent = split_percent_output(raw_expr)
         percent_ratio = is_percent_ratio(raw_expr)
         category_refs = parse_category_references(raw_expr)
+        category_labels = tuple(ref.label for ref in category_refs)
         eval_scope = dict(scope)
         for index, ref in reversed(list(enumerate(category_refs))):
             key = f"_category_{index}"
@@ -142,7 +143,9 @@ def evaluate(
                 statistic=statistic_names.get(direct_statistic) if direct_statistic else None,
                 contributes_to_total=not percent_ratio,
             )
-            return replace(result, referenced_names=referenced_names, category_references=tuple(ref.label for ref in category_refs))
+            return replace(
+                result, referenced_names=referenced_names, category_references=category_labels
+            )
 
         if as_percent:
             if value.dim != DIMLESS:
@@ -157,7 +160,9 @@ def evaluate(
                 statistic=statistic_names.get(direct_statistic) if direct_statistic else None,
                 contributes_to_total=not percent_ratio,
             )
-            return replace(result, referenced_names=referenced_names, category_references=tuple(ref.label for ref in category_refs))
+            return replace(
+                result, referenced_names=referenced_names, category_references=category_labels
+            )
 
         if name is not None:
             scope[name] = value
@@ -169,7 +174,9 @@ def evaluate(
                 summary=summary,
                 statistic=statistic_names.get(direct_statistic) if direct_statistic else None,
             )
-            return replace(result, referenced_names=referenced_names, category_references=tuple(ref.label for ref in category_refs))
+            return replace(
+                result, referenced_names=referenced_names, category_references=category_labels
+            )
         result = EvalResult.from_quantity(
             value,
             assigned_name=name,
@@ -178,7 +185,9 @@ def evaluate(
             summary=summary,
             statistic=statistic_names.get(direct_statistic) if direct_statistic else None,
         )
-        return replace(result, referenced_names=referenced_names, category_references=tuple(ref.label for ref in category_refs))
+        return replace(
+            result, referenced_names=referenced_names, category_references=category_labels
+        )
     except EmptyLineError:
         return EvalResult.fail("empty")
     except ZeroDivisionError:
