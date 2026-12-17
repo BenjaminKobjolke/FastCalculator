@@ -1,9 +1,11 @@
 # Slash commands
 
-Type a `/` command in the notepad and press **Enter** to run it. The command is
-the `/`-token at the cursor, so it works **anywhere in a line**, with
-(`105+ /paste-last-result`) or without (`81+/paste-last-result`) a space before
-the slash — not just at the start. Commands act on the editor —
+Type a `/` command in the notepad and press **Enter** to run it. A slash starts
+a command at the start of a line, after whitespace, or after an operator. It
+works with a space (`105+ /paste-last-result`) or attached to an operator
+(`81+/paste-last-result`). A slash glued to a digit, letter, identifier
+underscore or closing bracket belongs to the calculation, as in `12 km/h` or
+`10/e`. Commands act on the editor —
 they are not math and produce no result value.
 
 | Command      | What it does                                              |
@@ -113,9 +115,13 @@ Keep typing at any time to narrow the list; once a single command remains it
 collapses back to a plain ghost. When the common prefix can't extend (e.g. `/c`
 matches `/clear`, `/copy`, `/copy-last`), the first `Tab` opens the list at once.
 
-Suggestions appear whenever the trailing word at the cursor starts with `/`, so
-normal math is never interrupted. The same ghost/Tab autosuggest also works for
-inline `$`-variables — type `$` and the available variables are offered (see
+Slash suggestions appear when the slash is at a line start, after whitespace or
+after an operator. A slash immediately following a digit, letter, identifier
+underscore or closing bracket belongs to the calculation, so `12 km/h` and
+`10/e` show no ghost or menu; Enter keeps the text and adds a new line. Commands
+such as `105+ /pas`, `81+/pas` and `81+/paste-last-result` remain available.
+The same ghost/Tab autosuggest also works for inline `$`-variables — type `$`
+and the available variables are offered (see
 [syntax.md](syntax.md)).
 
 ## Examples

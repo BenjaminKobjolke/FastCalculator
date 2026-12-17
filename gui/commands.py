@@ -54,9 +54,9 @@ def command_at(text: str, col: int) -> str | None:
     trailing non-space run up to the cursor.
 
     Lets a command or `$sum` be recognised anywhere in a line, with (`105+ /pas`)
-    or without (`81+/pas`) a space before it. Returns None when the trailing run
-    holds neither `/` nor `$`. Non-command slashes (division, `100/5` -> `/5`)
-    fall through `suggest`/`parse_command`, which reject them.
+    or without (`81+/pas`) a space before it. A slash attached to an operand
+    character is division or a unit separator and is rejected here. Dollar
+    variable tokens retain their existing behavior.
     """
     head = text[:col]
     i = len(head)
@@ -64,6 +64,10 @@ def command_at(text: str, col: int) -> str | None:
         i -= 1
     run = head[i:]
     start = max(run.rfind("/"), run.rfind("$"))
+    if start != -1 and run[start] == "/" and i + start > 0:
+        previous = head[i + start - 1]
+        if previous.isalnum() or previous == "_" or previous in ")]}":
+            return None
     return run[start:] if start != -1 else None
 
 

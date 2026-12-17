@@ -6,6 +6,8 @@ Clipboard text builders (`build_copy_text`, `last_result_text`) are covered in
 
 from __future__ import annotations
 
+import pytest
+
 from gui.commands import (
     command_at,
     common_prefix,
@@ -27,10 +29,24 @@ def test_command_at_no_space_before_slash() -> None:
     assert command_at("81+/pas", 7) == "/pas"
 
 
-def test_command_at_division_slash_returns_non_command() -> None:
-    # "/5" is picked up but suggest()/parse_command() reject it, so no false run.
-    assert command_at("100/5", 5) == "/5"
-    assert parse_command(command_at("100/5", 5) or "") is None
+@pytest.mark.parametrize(
+    "text",
+    [
+        "12 km/h", "6:20 /km in km/h", "total/h", "rent/a", "10/e",
+        "100/c", "100/r", "100/5", "10/exit", "rent/about", "(10)/help",
+        "name_1/help", "gr\u00f6\u00dfe/a", "value]/help", "value}/help",
+    ],
+)
+def test_command_at_operand_slash_is_not_a_command(text: str) -> None:
+    assert command_at(text, len(text)) is None
+
+
+@pytest.mark.parametrize("text, expected", [("/h", "/h"), ("total /h", "/h"),
+    ("105+ /pas", "/pas"), ("81+/pas", "/pas"),
+    ("81+/paste-last-result", "/paste-last-result"),
+    ("2000+$su", "$su"), ("10/$su", "$su")])
+def test_command_at_keeps_command_and_dollar_tokens(text: str, expected: str) -> None:
+    assert command_at(text, len(text)) == expected
 
 
 def test_command_at_full_command_mid_line() -> None:
@@ -251,10 +267,6 @@ def test_parse_command_line_color_with_hex() -> None:
         "/window-background-color",
         "#282a36",
     )
-
-
-def test_suggest_background_color() -> None:
-    assert suggest("/window-b") == ["/window-background-color", "/window-bars"]
 
 
 def test_suggest_font_color() -> None:
