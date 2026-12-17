@@ -7,6 +7,9 @@ natural-language operators in **English and German**.
 
 ## Features
 
+- **Click to copy results** — click a displayed result or group total to copy
+  that exact value, including its decimal style and units. A brief hint confirms it.
+
 - **Live multi-line notepad** — every line is evaluated as you type; the result
   shows on the same row on the right.
 - **`,` and `.` are both the decimal point**: `3,5 + 1,5` = `5`.

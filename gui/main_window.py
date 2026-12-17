@@ -4,13 +4,12 @@ from __future__ import annotations
 
 from collections.abc import Callable
 
-from PySide6.QtCore import QSettings, Qt, QTimer
+from PySide6.QtCore import QSettings, QTimer
 from PySide6.QtGui import (
     QCloseEvent,
     QFont,
     QFontMetrics,
     QGuiApplication,
-    QTextOption,
 )
 from PySide6.QtWidgets import (
     QHBoxLayout,
@@ -38,6 +37,7 @@ from gui.syntax import CATEGORIES
 from gui.window_appearance import Appearance
 from gui.window_chrome import WindowChrome
 from gui.window_prefs import EditorPrefs
+from gui.results_pane import ResultsPane
 
 _log = AppLogger.get(__name__)
 
@@ -75,13 +75,8 @@ class MainWindow(FramelessWindow):
             cursor.setPosition(min(pos, len(saved_text)))
             self._input.setTextCursor(cursor)
 
-        self._results = QPlainTextEdit()
+        self._results = ResultsPane()
         self._results.setFont(font)
-        self._results.setReadOnly(True)
-        self._results.setFrameStyle(0)
-        self._results.setFocusPolicy(Qt.FocusPolicy.NoFocus)
-        self._results.setLineWrapMode(QPlainTextEdit.LineWrapMode.NoWrap)
-        self._results.document().setDefaultTextOption(QTextOption(Qt.AlignmentFlag.AlignRight))
         self._result_chars = 0
 
         container = QWidget()
@@ -147,7 +142,7 @@ class MainWindow(FramelessWindow):
             currency_hint=currency_hint(self._currency.enabled),
             max_decimals=self._prefs.round_decimals,
         )
-        self._results.setPlainText("\n".join(result_lines))
+        self._results.update_rows(result_lines, results)
         widest = max((len(s) for s in result_lines), default=0)
         if widest != self._result_chars:
             self._result_chars = widest

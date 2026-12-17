@@ -3,7 +3,7 @@
     "title": "FastCalculator — Hilfe",
     "basics": {
       "heading": "Grundlagen",
-      "body": "Links Rechnung tippen; Ergebnisse erscheinen live rechts, eines pro Zeile.\n\n- `,` und `.` sind beide das Dezimaltrennzeichen: `3,5 + 1,5` = `5`.\n- Wortoperatoren auf Deutsch und Englisch: `mal`/`times`, `plus`, `minus`, `durch`/`divided by`, `hoch`/`to the power of`, `modulo`/`mod`.\n- Symbole: `+ - * / ^ %`. `^` ist Potenz. Klammern und unäres Minus funktionieren wie erwartet.\n- Prozent: `100 + 19%` = `119`; Phrasen sind etwa `20% von 50`, `5% on 30` und `6% off 40`.\n- Radixzahlen: `0xFF`, `0b1010` oder `0o17` eingeben; mit `255 in hex`, `10 in bin` oder `15 in oct` ausgeben.\n- Masseneinheiten: `g`, `kg`, `lb` und `oz`; mit `in` oder `to` umrechnen.\n- Funktionen & Konstanten: `sqrt`, `min`, `max`, Trigonometrie, Logarithmen, `pi`, `e`. Funktionen mit mehreren Argumenten nutzen `;`: `min(3;9;1)`.\n- Schrift vergrößern/verkleinern mit `Strg++` / `Strg+-`."
+      "body": "Links Rechnung tippen; Ergebnisse erscheinen live rechts, eines pro Zeile. Ein Klick auf ein Ergebnis oder eine Gruppensumme kopiert den angezeigten Wert; ein kurzer Hinweis bestätigt das Kopieren.\n\n- `,` und `.` sind beide das Dezimaltrennzeichen: `3,5 + 1,5` = `5`.\n- Wortoperatoren auf Deutsch und Englisch: `mal`/`times`, `plus`, `minus`, `durch`/`divided by`, `hoch`/`to the power of`, `modulo`/`mod`.\n- Symbole: `+ - * / ^ %`. `^` ist Potenz. Klammern und unäres Minus funktionieren wie erwartet.\n- Prozent: `100 + 19%` = `119`; Phrasen sind etwa `20% von 50`, `5% on 30` und `6% off 40`.\n- Radixzahlen: `0xFF`, `0b1010` oder `0o17` eingeben; mit `255 in hex`, `10 in bin` oder `15 in oct` ausgeben.\n- Masseneinheiten: `g`, `kg`, `lb` und `oz`; mit `in` oder `to` umrechnen.\n- Funktionen & Konstanten: `sqrt`, `min`, `max`, Trigonometrie, Logarithmen, `pi`, `e`. Funktionen mit mehreren Argumenten nutzen `;`: `min(3;9;1)`.\n- Schrift vergrößern/verkleinern mit `Strg++` / `Strg+-`."
     },
     "commands": {
       "heading": "Befehle",
@@ -22,6 +22,7 @@
     "disabled_hint": "Währung aus: /currency-rates on",
     "no_rate_hint": "noch kein Kurs"
   },
+  "results": { "copied": "Kopiert" },
   "release_notes": {
     "title": "FastCalculator — Versionshinweise"
   }

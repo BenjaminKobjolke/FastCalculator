@@ -4,6 +4,10 @@
 class TK:
     """Translation Keys - Auto-generated from en.json."""
 
+    # Currency
+    CURRENCY_DISABLED_HINT = "currency.disabled_hint"
+    CURRENCY_NO_RATE_HINT = "currency.no_rate_hint"
+
     # Help
     HELP_BASICS_BODY = "help.basics.body"
     HELP_BASICS_HEADING = "help.basics.heading"
@@ -15,9 +19,8 @@ class TK:
     HELP_VARIABLES_BODY = "help.variables.body"
     HELP_VARIABLES_HEADING = "help.variables.heading"
 
-    # Currency
-    CURRENCY_DISABLED_HINT = "currency.disabled_hint"
-    CURRENCY_NO_RATE_HINT = "currency.no_rate_hint"
-
     # Release_Notes
     RELEASE_NOTES_TITLE = "release_notes.title"
+
+    # Results
+    RESULTS_COPIED = "results.copied"

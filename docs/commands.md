@@ -12,6 +12,7 @@ they are not math and produce no result value.
 | `/clear`     | Clear the whole document.                                 |
 | `/copy`      | Copy every line as `input = result`, one per line.        |
 | `/copy-last` | Copy the value of the last result — a group total on a trailing blank line counts. |
+| Click a result | Copy that row's displayed value, including a blank-line group total; a brief hint confirms it. |
 | `/currency-rates <on\|off>` | Enable or disable daily exchange-rate downloads; no argument toggles. Persists. |
 | `/paste-last-result` | Insert the last result at the cursor position (a group total included). |
 | `/help`      | Open a localized help window (basics, commands, variables). See [help.md](help.md). |
