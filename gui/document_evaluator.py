@@ -28,7 +28,12 @@ _MIN_TOTAL_LINES = 2
 
 
 def evaluate_document(text: str, rates: Mapping[str, float] | None = None) -> list[EvalResult]:
-    """Evaluate lines top-to-bottom with document-local variables and totals."""
+    """Evaluate lines, excluding derived readouts from group contributions.
+
+    Ordinary quantities add to the group total, continuations replace it, and
+    statistic or `$prev` expressions only update the previous result unless they
+    are also a running-total continuation.
+    """
     scope: dict[str, Quantity] = currency_scope(rates or {})
     results: list[EvalResult] = []
     group_total = dimensionless(0.0)
@@ -86,7 +91,12 @@ def evaluate_document(text: str, rates: Mapping[str, float] | None = None) -> li
             assigns = True
         if result.success and result.quantity is not None:
             previous = result.quantity
-            if result.summary or total_readout or not result.contributes_to_total:
+            derived_readout = result.summary or uses_inline_var(line, "prev")
+            if (
+                total_readout
+                or not result.contributes_to_total
+                or (derived_readout and not result.continued)
+            ):
                 continue
             contributing += 1
             if result.kind is None and result.unit is not None:

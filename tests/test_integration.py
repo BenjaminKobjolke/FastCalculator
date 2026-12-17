@@ -162,6 +162,29 @@ def test_assignment_group_total_is_hidden_but_number_group_total_remains() -> No
 
 
 @pytest.mark.parametrize(
+    ("separator", "expected"),
+    [
+        (".", ["82.40", "95.10", "77.25", "101.65", "89.10", "356.40"]),
+        (",", ["82,40", "95,10", "77,25", "101,65", "89,10", "356,40"]),
+    ],
+)
+def test_weekly_average_does_not_inflate_rendered_group_total(
+    separator: str, expected: list[str]
+) -> None:
+    lines = [
+        f"First week: 82{separator}40",
+        f"Second week: 95{separator}10",
+        f"Third week: 77{separator}25",
+        f"Fourth week: 101{separator}65",
+        "Average week: $avg",
+        "",
+    ]
+    results = evaluate_document("\n".join(lines))
+
+    assert pane_texts(lines, results, currency_hint="") == expected
+
+
+@pytest.mark.parametrize(
     "line",
     ["0x__import__", "20% of __import__('os')", "5 usd in __class__"],
 )

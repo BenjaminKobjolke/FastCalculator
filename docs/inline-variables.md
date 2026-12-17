@@ -8,7 +8,7 @@ use it inside any expression.
 | Variable | Value |
 |----------|-------|
 | `$sum`   | Total of the results above, within the current group. |
-| `$prev`  | Value from the nearest earlier line that produced a result. |
+| `$prev`  | Value from the nearest earlier line that produced a result; a `$prev`-based calculation is a derived row. |
 | `$avg`   | Average of the successful values in the current group. |
 | `$min` | Smallest contributing value. |
 | `$max` | Largest contributing value. |
@@ -17,8 +17,10 @@ use it inside any expression.
 | `$stdev` | Population standard deviation (zero for one value). |
 | `$total` | Total of the final values in completed groups above this line. |
 
-Statistics describe successful quantity results above them. Summary lines do not
-change the running total or feed later statistics. Empty groups have no statistics;
+Statistics describe successful quantity results above them. Non-continuation rows
+that use a statistic or `$prev` are derived readouts: they update `$prev`, but do not
+change the running total, contributor count, unit labels, or later statistics.
+Empty groups have no statistics;
 `$count` is also undefined. Incompatible dimensions keep the count but make value
 statistics undefined until a blank line resets the group. Continuation rows contribute
 their resulting value once. `$avg` is the arithmetic mean of the same values. Population
@@ -39,6 +41,24 @@ expression, for example:
 20
 $avg       -> 15
 $prev + 5  -> 20
+```
+
+Derived rows can sit between the items and their automatic total without changing
+that total. The average does not count as another week, and a check based on the
+previous result remains available to the following line:
+
+```
+First week: 82.40
+Second week: 95.10
+Third week: 77.25
+Fourth week: 101.65
+Average week: $avg       -> 89.10
+                         -> 356.40
+
+100
+200
+Check: $prev - 20%       -> 160
+$sum                     -> 300
 ```
 
 ## Groups
@@ -78,15 +98,20 @@ when the document ends with a blank line. `/copy` skips blank lines, so its
 
 What counts toward the total:
 
-- **Every successful result above** in the group — bare expressions and labeled
-  lines alike.
-- **Assignments count too**: `price = 20` contributes `20`.
+- Successful ordinary results above in the group — bare expressions, labeled
+  lines, and assignments such as `price = 20` all contribute their value.
+- Non-continuation expressions using `$avg`, another statistic, or `$prev` are
+  derived rows. They still become the next `$prev` value, and a derived assignment
+  still stores its variable, but they do not add an item, change unit labels, or
+  satisfy the two-contributor automatic-total threshold. A later ordinary use of
+  an assigned variable contributes normally.
 - A group with any variable assignment shows no automatic blank-line total; `$sum` still counts assignment values.
 - The current line and everything below it are **excluded** ("above it").
 - Error / blank lines contribute nothing (a blank line also resets the group).
 - A line that **already holds the total replaces it instead of adding to it** —
   both a leading-operator line (`- 4000`) and an explicit `$sum - 35%`. Adding
-  either back would count the same money twice.
+  either back would count the same money twice. This continuation rule takes
+  precedence when the expression also uses a statistic or `$prev`.
 
 ### Grand total across completed groups
 
@@ -208,8 +233,7 @@ security boundary) is untouched.
   via `_DOLLAR_RE`. Only defined names are rewritten; a stray `$foo` is left for
   `ast.parse` to reject as an invalid expression. `has_inline_var()` reports any
   registered token for current-group formatting; `uses_inline_var()` strips
-  labels, assignment targets and trailing annotations to classify direct `$total`
-  readouts exactly.
+  labels, assignment targets and trailing annotations to classify inline readouts.
 - `gui/document_evaluator.py` — `evaluate_document()` is the only layer that knows
   line order. It keeps a per-group running total **as a `Quantity`** (so units
   flow through — [Units](#units)), resets it on blank lines, and writes it into
@@ -217,7 +241,11 @@ security boundary) is untouched.
   `result.quantity` in afterward (restarting on a dimension mismatch). `$prev`
   receives the nearest prior result quantity and is not reset between groups;
   `$avg` receives the current group's compatible total divided by its contributing
-  result count. Missing values are removed from scope so the evaluator reports
+  result count. Non-continuation rows using a statistic or `$prev` do not contribute
+  to totals, counts, labels, or later statistics, but their successful value still
+  becomes `$prev`. Explicit `$sum` and leading-operator continuations replace the
+  total even when they use either kind of derived value. Missing values are removed
+  from scope so the evaluator reports
   them as unknown names.
   `_group_total_result()` turns that total into the blank line's own result
   (`_MIN_TOTAL_LINES` is the two-line display guard). `CompletedGroupTotal`

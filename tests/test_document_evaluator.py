@@ -3,6 +3,8 @@
 Rendering of the results is covered in `tests/test_document_formatting.py`.
 """
 
+import pytest
+
 from gui.document_evaluator import evaluate_document, format_result
 
 
@@ -110,6 +112,97 @@ def test_mass_result_uses_four_significant_figure_display() -> None:
 def test_avg_fails_before_current_group_has_values() -> None:
     results = evaluate_document("$avg")
     assert not results[0].success
+
+
+def test_average_row_does_not_change_group_total_or_average_denominator() -> None:
+    results = evaluate_document("10\n20\n$avg\n30\n$avg\n")
+
+    assert [results[index].value for index in (2, 4)] == [15, 20]
+    assert results[5].value == 60
+
+
+def test_repeated_average_rows_do_not_change_sum_or_denominator() -> None:
+    results = evaluate_document("10\n20\n$avg\n$avg\n$sum")
+
+    assert [results[index].value for index in (2, 3, 4)] == [15, 15, 30]
+
+
+def test_previous_result_chain_advances_without_adding_derived_rows() -> None:
+    results = evaluate_document("10\n20\n$avg\n$prev + 5\n$prev * 2\n$sum")
+
+    assert [results[index].value for index in (2, 3, 4, 5)] == [15, 20, 40, 30]
+
+
+def test_previous_result_calculation_does_not_change_group_total() -> None:
+    results = evaluate_document("100\n200\nCheck: $prev - 20%\n$sum\n")
+
+    assert results[2].value == 160
+    assert results[3].value == 300
+    assert results[4].value == 300
+
+
+def test_previous_result_row_does_not_satisfy_automatic_total_threshold() -> None:
+    results = evaluate_document("10\n$prev\n")
+
+    assert results[1].value == 10
+    assert not results[2].success
+
+
+def test_derived_rows_in_new_group_do_not_create_totals_or_statistics() -> None:
+    results = evaluate_document("10\n20\n\n$prev\n$avg\n")
+
+    assert results[2].value == 30
+    assert results[3].value == 30
+    assert not results[4].success
+    assert not results[5].success
+
+
+def test_derived_assignments_do_not_count_but_later_variable_rows_do() -> None:
+    results = evaluate_document("10\n20\na = $avg\nb = $prev\n$sum\na\n$sum\nb")
+
+    assert [results[index].value for index in (2, 3, 4, 5, 6, 7)] == [
+        15,
+        15,
+        30,
+        15,
+        45,
+        15,
+    ]
+
+
+def test_derived_rows_do_not_change_group_units_or_display_labels() -> None:
+    results = evaluate_document("5 km\n3 km\n$avg\n$avg / 1 km\n")
+
+    assert results[2].quantity is not None and results[2].quantity.mag == pytest.approx(4000)
+    assert results[3].value == 4
+    assert format_result(results[4]) == "8 km"
+
+    labelled = evaluate_document("60 Watt\n100 Watt\n$avg + 0 apples\n")
+    assert format_result(labelled[3]) == "160 Watt"
+
+
+@pytest.mark.parametrize("label", ["$avg", "$prev", "Note $avg", "Note $prev"])
+def test_inline_token_in_item_label_does_not_make_it_derived(label: str) -> None:
+    results = evaluate_document(f"10\n{label}: 20\n$sum\n")
+
+    assert [result.value for result in results] == [10, 20, 30, 30]
+
+
+@pytest.mark.parametrize(
+    ("text", "expected"),
+    [
+        ("10\n20\n$sum + $avg\n", 45),
+        ("10\n20\n$sum + $prev\n", 50),
+        ("10\n20\n- $avg\n", 15),
+    ],
+)
+def test_running_total_continuation_takes_precedence_over_derived_rows(
+    text: str, expected: float
+) -> None:
+    results = evaluate_document(text)
+
+    assert results[-1].value == expected
+    assert results[-2].value == expected
 
 
 def test_sum_percent_example() -> None:
