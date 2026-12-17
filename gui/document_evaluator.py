@@ -19,7 +19,7 @@ from engine.inline_usage import uses_inline_var
 from engine.units import Quantity, apply_binop, dimensionless
 from gui.grand_total import TOTAL_UNIT_CONFLICT, CompletedGroupTotal
 from gui.group_statistics import GroupStatistics
-from gui.result_formatting import Style, format_result, inherited_styles
+from gui.result_formatting import format_result, inherited_styles
 
 _SUM_KEY = scope_key("sum")
 _PREV_KEY = scope_key("prev")

@@ -5,7 +5,7 @@ from __future__ import annotations
 from engine import EvalResult
 from gui.commands import build_copy_text, last_result_text
 from gui.document_evaluator import evaluate_document
-from gui.document_evaluator import Style
+from gui.result_formatting import Style
 
 
 def test_build_copy_text_pairs_non_empty_success_lines() -> None:

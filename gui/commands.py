@@ -11,7 +11,7 @@ import os
 
 from engine import EvalResult
 from engine.inline import INLINE_VARS
-from gui.document_evaluator import Style, format_result
+from gui.result_formatting import Style, format_result
 
 WINDOW_ON_TOP_COMMAND = "/window-on-top"
 
