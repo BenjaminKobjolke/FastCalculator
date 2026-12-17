@@ -35,7 +35,7 @@ from __future__ import annotations
 import re
 from dataclasses import dataclass
 
-from .currency import CURRENCY_CODES, currency_name
+from .currency import CURRENCY_CODES, currency_name, rewrite_currency_amounts
 from .inline import INLINE_VARS, scope_key
 from .numbers import strip_grouping
 from .phrases import rewrite_percent_phrases
@@ -69,10 +69,6 @@ _LAST_IDENT_RE = re.compile(f"(?:{_IDENT})$")
 _TRAILING_COMMENT_RE = re.compile(r"\(([^()]*)\)\s*$")
 _ASSIGNMENT_RE = re.compile(r"^\s*([A-Za-z_]\w*)\s*=\s*(.+)$")
 _COMMA_DECIMAL_RE = re.compile(r"(?<=\d),(?=\d)")
-_CURRENCY_ALT = "|".join(re.escape(word) for word in sorted(CURRENCY_CODES, key=len, reverse=True))
-_CURRENCY_AMOUNT_RE = re.compile(
-    r"(\d+(?:\.\d+)?)\s*(" + _CURRENCY_ALT + r")(?![A-Za-z])", re.IGNORECASE
-)
 # "10 x 10" / "10x10" -> multiply. Only between numbers so a standalone `x`
 # stays a variable ("x = 10", "x hoch 2").
 # ponytail: number-flanked only; `10 x pi` / `10 x (2+3)` still won't multiply.
@@ -159,10 +155,6 @@ def _pace_repl(match: re.Match[str]) -> str:
 def _conv_repl(match: re.Match[str]) -> str:
     target = match.group(2).lower()
     return f"_to({match.group(1)}, {currency_name(target) or CONV_TARGETS[target]})"
-
-
-def _currency_amount_repl(match: re.Match[str]) -> str:
-    return f"({match.group(1)} * {currency_name(match.group(2))})"
 
 
 def has_inline_var(line: str) -> bool:
@@ -289,7 +281,7 @@ def normalize(expr: str) -> str:
     expr = _COMMA_DECIMAL_RE.sub(".", expr)
     expr = _PERCENT_WORD_RE.sub("%", expr)
     expr = rewrite_percent_phrases(expr)
-    expr = _CURRENCY_AMOUNT_RE.sub(_currency_amount_repl, expr)
+    expr = rewrite_currency_amounts(expr)
     expr = _CONV_RE.sub(_conv_repl, expr)
     expr = _TIME_RE.sub(_time_repl, expr)
     expr = _PERCENT_RE.sub(r"_pct(\1)", expr)

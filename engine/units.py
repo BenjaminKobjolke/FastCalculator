@@ -239,9 +239,15 @@ def compare(op: type[ast.cmpop], left: Quantity, right: Quantity) -> bool:
 
 
 def convert(q: Quantity, target: Quantity) -> Quantity:
-    """Re-express `q` in `target`'s unit (same dimension), for `X in <unit>`."""
-    if q.dim != target.dim or target.unit is None:
+    """Re-express a quantity in a target unit, including speed/pace reciprocals."""
+    if target.unit is None:
         raise IncompatibleUnitsError("incompatible units")
+    if q.dim != target.dim:
+        if (q.dim, target.dim) not in ((SPEED, PACE), (PACE, SPEED)):
+            raise IncompatibleUnitsError("incompatible units")
+        if q.mag == 0:
+            raise ZeroDivisionError("division by zero")
+        return Quantity(1.0 / q.mag, target.dim, target.unit)
     return Quantity(q.mag, q.dim, target.unit)
 
 

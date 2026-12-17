@@ -139,17 +139,26 @@ Enter a speed directly with `km/h` (`kmh`, `kph`) or `mph`: `12 km/h`, `7 mph`.
 
 ## Converting units — `in` / `to`
 
-Re-express a result in another unit of the same kind:
+Re-express a result in another unit. Speed and pace are reciprocals, so an
+explicit `in` or `to` conversion can switch between them:
 
 ```
 10 km in mi          -> 6.214 mi
 5:00 /km in min/mi   -> 8:03 /mi        (pace between systems)
 12 km/h in mph       -> 7.456 mph
+12 km/h in min/km    -> 5:00 /km
+5:00 /km in km/h     -> 12 km/h
+8:00 /mi in mph      -> 7.5 mph
+10 km / 50:00 in min/km -> 5:00 /km
+6:20 /km in km/h     -> 9.474 km/h   (treadmill target)
 ```
 
-Targets: distance (`km`, `mi`, `m`, `cm`, `mm`, `inch`, `ft`), speed (`km/h`, `mph`), pace (`/km`, `/mi`,
-`min/km`, `min/mi`). Converting time units is a no-op (time always shows as a
-clock).
+Speed targets include `km/h` (`kmh`, `kph`) and `mph`; pace targets include
+`/km`, `min/km`, `/mi`, and `min/mi`. Distance targets are `km`, `mi`, `m`,
+`cm`, `mm`, `inch`, and `ft`. Converting time units is a no-op (time always
+shows as a clock). Zero speed or pace has no reciprocal, so the result is
+blank. Pace and speed remain incompatible for addition, subtraction, and
+comparisons; convert explicitly before combining or comparing them.
 
 ## `$sum` and leading operators carry units
 
@@ -206,9 +215,10 @@ units are modeled as **whitelisted names**, never strings.
 - `gui/document_evaluator.py` — `format_result` renders each `kind` (`time`,
   `pace`, `distance`, `speed`); `evaluate_document` keeps the `$sum` running total
   as a `Quantity`.
-- Tests: `tests/test_units.py` (algebra), `tests/test_preprocess.py` (rewrites),
-  `tests/test_integration.py` (end-to-end table), `tests/test_document_evaluator.py`
-  (display + `$sum`).
+- Tests: `tests/test_units.py` (algebra), `tests/test_units_speed_pace.py`
+  (speed/pace conversion), `tests/test_preprocess.py` (rewrites),
+  `tests/test_integration_running.py` (end-to-end table),
+  `tests/test_document_evaluator.py` (display + `$sum`).
 
 ### Adding a unit
 

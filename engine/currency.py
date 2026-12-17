@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import math
+import re
 from collections.abc import Mapping
 
 from .units import MONEY, Quantity, Unit
@@ -95,11 +96,23 @@ _CURRENCY_ALIAS_TO_NAME: dict[str, str] = {
     word: f"_cur_{code.lower()}" for word, code in CURRENCY_CODES.items()
 }
 
+_CURRENCY_ALT = "|".join(re.escape(word) for word in sorted(CURRENCY_CODES, key=len, reverse=True))
+_CURRENCY_AMOUNT_RE = re.compile(
+    r"(\d+(?:\.\d+)?)\s*(" + _CURRENCY_ALT + r")(?![A-Za-z])", re.IGNORECASE
+)
+
 
 def currency_name(word: str) -> str | None:
     """Return the evaluator name for a currency alias, or None."""
     name = _CURRENCY_ALIAS_TO_NAME.get(word.lower())
     return "eur" if name == "_cur_eur" else name
+
+
+def rewrite_currency_amounts(expression: str) -> str:
+    """Convert currency amounts to products: "5 usd" -> "(5 * _cur_usd)"."""
+    return _CURRENCY_AMOUNT_RE.sub(
+        lambda match: f"({match.group(1)} * {currency_name(match.group(2))})", expression
+    )
 
 
 def currency_scope(rates: Mapping[str, float]) -> dict[str, Quantity]:

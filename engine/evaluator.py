@@ -19,9 +19,9 @@ from dataclasses import replace
 
 from .currency import CURRENCY_UNAVAILABLE
 from .errors import (
-    EmptyLineError,
     CurrencyUnavailableError,
-    IncompatibleUnitsError,
+    EmptyLineError,
+    EngineError,
     UnknownFunctionError,
     UnknownNameError,
     UnsafeExpressionError,
@@ -167,16 +167,9 @@ def evaluate(line: str, scope: Scope) -> EvalResult:
         return EvalResult.fail("empty")
     except ZeroDivisionError:
         return EvalResult.fail("division by zero")
-    except (
-        UnknownNameError,
-        UnknownFunctionError,
-        UnsafeExpressionError,
-        IncompatibleUnitsError,
-    ) as exc:
-        return EvalResult.fail(str(exc))
     except SyntaxError:
         return EvalResult.fail("invalid expression")
-    except (ValueError, TypeError, OverflowError) as exc:
+    except (EngineError, ValueError, TypeError, OverflowError) as exc:
         return EvalResult.fail(str(exc))
 
 
