@@ -4,6 +4,7 @@ import pytest
 
 from engine import evaluate
 from engine.currency import CURRENCY_UNAVAILABLE, currency_scope
+from engine.preprocess import normalize
 from engine.units import MONEY, UNITS, Quantity, render
 from gui.document_evaluator import evaluate_document, pane_texts
 
@@ -81,3 +82,14 @@ def test_currency_scope_rejects_nonpositive_rates() -> None:
     with pytest.raises(ValueError):
         currency_scope({"USD": 0})
 
+
+def test_currency_suffixes_and_conversion_targets_are_rewritten() -> None:
+    assert normalize("50 usd") == "(50 * _cur_usd)"
+    assert normalize("50 $") == "(50 * _cur_usd)"
+    assert normalize("50 eur in usd") == "_to((50 * eur), _cur_usd)"
+    assert normalize("$sum + 20 eur") == "_inline_sum + (20 * eur)"
+
+
+def test_currency_symbol_does_not_rewrite_inline_variables_or_prefix_amounts() -> None:
+    assert normalize("$sum") == "_inline_sum"
+    assert normalize("$20") == "$20"

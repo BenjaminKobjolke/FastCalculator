@@ -293,15 +293,3 @@ def test_percent_word_after_number_means_percent_sign() -> None:
     assert normalize("100 + 10 percent") == normalize("100 + 10%")
     assert normalize("10 Prozent von 50") == normalize("10% von 50")
     assert normalize("percent * 2") == "percent * 2"
-
-
-def test_currency_suffixes_and_conversion_targets_are_rewritten() -> None:
-    assert normalize("50 usd") == "(50 * _cur_usd)"
-    assert normalize("50 $") == "(50 * _cur_usd)"
-    assert normalize("50 eur in usd") == "_to((50 * eur), _cur_usd)"
-    assert normalize("$sum + 20 eur") == "_inline_sum + (20 * eur)"
-
-
-def test_currency_symbol_does_not_rewrite_inline_variables_or_prefix_amounts() -> None:
-    assert normalize("$sum") == "_inline_sum"
-    assert normalize("$20") == "$20"
