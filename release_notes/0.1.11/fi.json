@@ -1,0 +1,10 @@
+{
+  "version": "0.1.11",
+  "date": "2026-12-17",
+  "notes": [
+    "Uutta: Käsittele kalenteripäiviä ja suhteellisia päivämääräsiirtymiä sekä laske päivien määrä päivämäärään; muunna juoksuvauhti nopeudeksi ja nopeus vauhdiksi, myös yksiköissä m/s ja km/s.",
+    "Uutta: Järjestä laskutoimitukset nimettyihin luokkiin ja tarkastele luokkien summia, ryhmätilastoja ja kokonaissummia sekä prosenttitulosten edistymispalkkeja.",
+    "Parannettu: Käytä lukujen k- ja M-päätteitä, luontevampia prosentti-ilmaisuja, lisää pituusyksiköitä ja valuuttasummia ilman valuuttakurssia. Myös nimet, muotoilu ja negatiiviset juoksuajat käsitellään luontevammin.",
+    "Parannettu: Kopioi näytetyt tulokset napsauttamalla ja pidä laskin aina päällimmäisenä. Vinoviivalla alkavat komennot eivät enää käynnisty odottamatta operandia syötettäessä."
+  ]
+}

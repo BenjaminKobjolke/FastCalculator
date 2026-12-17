@@ -1,0 +1,10 @@
+{
+  "version": "0.1.11",
+  "date": "2026-12-17",
+  "notes": [
+    "Novo: Radite s kalendarskim datumima, relativnim pomacima datuma i brojem dana do određenog datuma; pretvarajte tempo trčanja u brzinu i brzinu u tempo, uključujući m/s i km/s.",
+    "Novo: Organizirajte izračune pomoću označenih kategorija, zbrojeva kategorija, grupnih statistika, ukupnih zbrojeva i traka napretka za postotne rezultate.",
+    "Poboljšano: Upotrebljavajte sufikse k i M za brojeve, prirodnije izraze za postotke, dodatne mjerne jedinice za duljinu i zbrajanje iznosa u različitim valutama bez primjene tečaja; oznake, oblikovanje i negativna vremena trčanja sada se obrađuju prirodnije.",
+    "Poboljšano: Kopirajte prikazane rezultate jednim klikom i držite kalkulator uvijek na vrhu; naredbe s kosom crtom više se ne pokreću neočekivano nakon operanda."
+  ]
+}

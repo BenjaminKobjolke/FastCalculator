@@ -1,0 +1,10 @@
+{
+  "version": "0.1.11",
+  "date": "2026-12-17",
+  "notes": [
+    "Novità: lavora con date di calendario, scostamenti relativi di date e giorni mancanti a una data; converti il ritmo di corsa in velocità e viceversa, anche in m/s e km/s.",
+    "Novità: organizza i calcoli con categorie etichettate, somme per categoria, statistiche di gruppo, totali complessivi e barre di avanzamento per i risultati percentuali.",
+    "Miglioramenti: usa i suffissi numerici k e M, espressioni percentuali più naturali, altre unità di lunghezza e totali in valuta senza tassi di cambio; etichette, formattazione e tempi negativi di corsa vengono gestiti in modo più naturale.",
+    "Miglioramenti: copia i risultati visualizzati con un clic e mantieni la calcolatrice sempre in primo piano; i comandi con barra non si avviano più inaspettatamente dopo un operando."
+  ]
+}

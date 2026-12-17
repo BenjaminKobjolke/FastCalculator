@@ -1,0 +1,10 @@
+{
+  "version": "0.1.11",
+  "date": "2026-12-17",
+  "notes": [
+    "Nytt: Arbeid med kalenderdatoer, relative datoforskyvninger og antall dager fram til en dato. Konverter løpetempo til hastighet og hastighet til tempo, også i m/s og km/s.",
+    "Nytt: Organiser beregninger med navngitte kategorier, kategorisummer, gruppestatistikk, totalsummer og fremdriftsindikatorer for prosentresultater.",
+    "Forbedret: Bruk tallforkortelsene k og M, mer naturlige prosentuttrykk, flere lengdeenheter og valutasummer uten valutakurser. Etiketter, formatering og negative løpetider håndteres mer naturlig.",
+    "Forbedret: Kopier viste resultater med et klikk, og hold kalkulatoren alltid øverst. Skråstrekkommandoer starter ikke lenger uventet etter en operand."
+  ]
+}

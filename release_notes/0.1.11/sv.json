@@ -1,0 +1,10 @@
+{
+  "version": "0.1.11",
+  "date": "2026-12-17",
+  "notes": [
+    "Nytt: Arbeta med kalenderdatum, relativa datumförskjutningar och antal dagar till ett datum; omvandla löptempo till hastighet och hastighet till löptempo, inklusive m/s och km/s.",
+    "Nytt: Organisera beräkningar med namngivna kategorier, kategorisummor, gruppstatistik, totalsummor och förloppsindikatorer för procentresultat.",
+    "Förbättrat: Använd k- och M-suffix för tal, mer naturliga procentuttryck, fler längdenheter och valutatotaler utan växelkurser; etiketter, formatering och negativa löptider hanteras mer naturligt.",
+    "Förbättrat: Kopiera visade resultat med ett klick och håll kalkylatorn alltid överst; snedstreckskommandon startar inte längre oväntat efter en operand."
+  ]
+}

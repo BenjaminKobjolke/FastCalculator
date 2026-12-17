@@ -1,0 +1,10 @@
+{
+  "version": "0.1.11",
+  "date": "2026-12-17",
+  "notes": [
+    "Mới: Tính toán với ngày lịch, khoảng thời gian tương đối và số ngày còn lại đến một ngày; chuyển đổi pace chạy thành tốc độ và ngược lại, bao gồm m/s và km/s.",
+    "Mới: Sắp xếp phép tính theo danh mục có nhãn, tính tổng danh mục, thống kê nhóm, tổng cộng và thanh tiến độ cho kết quả phần trăm.",
+    "Cải thiện: Hỗ trợ hậu tố số k và M, cách diễn đạt phần trăm tự nhiên hơn, nhiều đơn vị độ dài hơn và tổng tiền tệ không cần tỷ giá; xử lý nhãn, định dạng và thời gian chạy âm tự nhiên hơn.",
+    "Cải thiện: Sao chép kết quả đang hiển thị chỉ bằng một cú nhấp và luôn giữ máy tính ở trên cùng; lệnh dấu gạch chéo không còn tự khởi chạy bất ngờ sau một toán hạng."
+  ]
+}

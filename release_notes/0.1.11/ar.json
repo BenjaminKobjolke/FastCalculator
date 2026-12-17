@@ -1,0 +1,10 @@
+{
+  "version": "0.1.11",
+  "date": "2026-12-17",
+  "notes": [
+    "Nuevo: trabajá con fechas del calendario, desplazamientos relativos de fechas y días que faltan para una fecha; convertí el ritmo de carrera en velocidad y la velocidad en ritmo, incluidos m/s y km/s.",
+    "Nuevo: organizá los cálculos con categorías con nombre, sumas por categoría, estadísticas por grupo, totales generales y barras de progreso para resultados en porcentaje.",
+    "Mejorado: usá los sufijos numéricos k y M, expresiones de porcentaje más naturales, más unidades de longitud y totales de monedas sin conversión; las etiquetas, el formato y los tiempos de carrera negativos se manejan de forma más natural.",
+    "Mejorado: copiá los resultados mostrados con un clic y mantené la calculadora siempre visible; los comandos con barra ya no se inician inesperadamente después de un operando."
+  ]
+}

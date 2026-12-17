@@ -1,0 +1,10 @@
+{
+  "version": "0.1.11",
+  "date": "2026-12-17",
+  "notes": [
+    "Nouveau : gérez les dates du calendrier, les décalages relatifs de dates et le nombre de jours restants avant une date ; convertissez l’allure de course en vitesse et inversement, notamment en m/s et en km/s.",
+    "Nouveau : organisez vos calculs à l’aide de catégories avec des libellés, de sommes par catégorie, de statistiques par groupe, de totaux généraux et de barres de progression pour les résultats en pourcentage.",
+    "Amélioré : utilisez les suffixes numériques k et M, des formulations de pourcentage plus naturelles, des unités de longueur supplémentaires et des totaux monétaires sans taux de change ; les libellés, la mise en forme et les temps de course négatifs sont gérés plus naturellement.",
+    "Amélioré : copiez les résultats affichés d’un clic et gardez la calculatrice toujours au premier plan ; les commandes slash ne se lancent plus inopinément après un opérande."
+  ]
+}

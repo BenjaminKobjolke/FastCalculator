@@ -1,0 +1,10 @@
+{
+  "version": "0.1.11",
+  "date": "2026-12-17",
+  "notes": [
+    "Nieuw: Werk met kalenderdatums, relatieve datumverschuivingen en het aantal dagen tot een datum; zet hardlooptempo om naar snelheid en snelheid naar tempo, ook in m/s en km/s.",
+    "Nieuw: Orden berekeningen met benoemde categorieën, categorietotalen, groepsstatistieken, eindtotalen en voortgangsbalken voor procentuele resultaten.",
+    "Verbeterd: Gebruik k- en M-achtervoegsels voor getallen, natuurlijkere formuleringen voor percentages, extra lengte-eenheden en valutabedragen zonder wisselkoersen; labels, opmaak en negatieve looptijden worden natuurlijker verwerkt.",
+    "Verbeterd: Kopieer weergegeven resultaten met één klik en houd de calculator altijd op de voorgrond; slashopdrachten worden niet langer onverwacht gestart na een operand."
+  ]
+}

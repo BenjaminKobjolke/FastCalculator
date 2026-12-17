@@ -1,0 +1,10 @@
+{
+  "version": "0.1.11",
+  "date": "2026-12-17",
+  "notes": [
+    "Új: Számoljon naptári dátumokkal, relatív dátumeltolásokkal és egy adott dátumig hátralévő napokkal; alakítsa át a futótempót sebességgé, illetve a sebességet futótempóvá, m/s és km/s mértékegységben is.",
+    "Új: Rendezze a számításokat címkézett kategóriákba, számítsa ki a kategóriák összegét, a csoportstatisztikákat és a végösszeget, valamint jelenítsen meg folyamatjelző sávokat a százalékos eredményekhez.",
+    "Továbbfejlesztve: Használjon k és M számutótagokat, természetesebb százalékos kifejezéseket, további hosszmértékegységeket és árfolyamot nem igénylő pénzösszegeket; a címkéket, a formázást és a negatív időtartamokat is természetesebben kezeli a rendszer.",
+    "Továbbfejlesztve: Másolja ki a megjelenített eredményeket egy kattintással, és tartsa mindig előtérben a számológépet; a perjelparancsok többé nem indulnak el váratlanul egy operandus után."
+  ]
+}

@@ -1,0 +1,10 @@
+{
+  "version": "0.1.11",
+  "date": "2026-12-17",
+  "notes": [
+    "Uus: töötage kalendrikuupäevade ja suhteliste kuupäevanihetega ning arvutage kuupäevani jäänud päevade arvu; teisendage jooksutempo kiiruseks ja kiirus tempoks, sealhulgas ühikutes m/s ja km/s.",
+    "Uus: korraldage arvutusi nimetatud kategooriate, kategooriate summade, rühmastatistika, kogusummade ja protsenditulemuste edenemisribade abil.",
+    "Täiustatud: kasutage arvude lühendeid k ja M, loomulikumaid protsendiväljendeid, täiendavaid pikkusühikuid ja valuutade kogusummasid ilma vahetuskurssideta; nimetusi, vormingut ja negatiivseid jooksuaegu käsitletakse loomulikumalt.",
+    "Täiustatud: kopeerige kuvatud tulemused klõpsuga ja hoidke kalkulaator alati teiste akende peal; kaldkriipsuga käsud ei käivitu enam pärast operandit ootamatult."
+  ]
+}

@@ -1,0 +1,10 @@
+{
+  "version": "0.1.11",
+  "date": "2026-12-17",
+  "notes": [
+    "Nyt: Arbejd med kalenderdatoer, relative datoforskydninger og antal dage til en dato; konvertér løbetempo til hastighed og hastighed til løbetempo, inklusive m/s og km/s.",
+    "Nyt: Organisér beregninger med navngivne kategorier, kategorisummer, gruppestatistik, samlet total og statusbjælker for procentresultater.",
+    "Forbedret: Brug k- og M-talssuffikser, mere naturlige procentformuleringer, flere længdeenheder og valutatotaler uden omregningskurser; etiketter, formatering og negative løbetider håndteres mere naturligt.",
+    "Forbedret: Kopiér viste resultater med et klik, og hold altid lommeregneren øverst; skråstregskommandoer starter ikke længere utilsigtet efter en operand."
+  ]
+}

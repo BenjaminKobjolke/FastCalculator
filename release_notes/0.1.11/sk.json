@@ -1,0 +1,10 @@
+{
+  "version": "0.1.11",
+  "date": "2026-12-17",
+  "notes": [
+    "Novinka: Pracujte s kalendárnymi dátumami, relatívnymi posunmi dátumov a počtom dní do určitého dátumu; prevádzajte tempo behu na rýchlosť a rýchlosť na tempo vrátane m/s a km/s.",
+    "Novinka: Usporiadajte výpočty pomocou pomenovaných kategórií, súčtov kategórií, štatistík skupín, celkových súčtov a indikátorov priebehu pri percentuálnych výsledkoch.",
+    "Vylepšenie: Používajte číselné prípony k a M, prirodzenejšie percentuálne formulácie, ďalšie jednotky dĺžky a súčty v menách bez použitia výmenných kurzov; s popismi, formátovaním a zápornými časmi behu sa pracuje prirodzenejšie.",
+    "Vylepšenie: Kopírujte zobrazené výsledky kliknutím a ponechajte kalkulačku vždy navrchu; lomkové príkazy sa už nespúšťajú neočakávane po zadaní operandu."
+  ]
+}

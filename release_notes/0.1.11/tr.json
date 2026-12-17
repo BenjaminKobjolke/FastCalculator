@@ -1,0 +1,10 @@
+{
+  "version": "0.1.11",
+  "date": "2026-12-17",
+  "notes": [
+    "Yeni: Takvim tarihleri, göreli tarih farkları ve bir tarihe kalan günlerle çalışın; m/s ve km/s dâhil olmak üzere koşu temposunu hıza, hızı da koşu temposuna dönüştürün.",
+    "Yeni: Hesaplamaları adlandırılmış kategoriler, kategori toplamları, grup istatistikleri, genel toplamlar ve yüzde sonuçları için ilerleme çubuklarıyla düzenleyin.",
+    "İyileştirildi: k ve M sayı kısaltmalarını, daha doğal yüzde ifadelerini, ek uzunluk birimlerini ve kur içermeyen para toplamlarını kullanın; etiketler, biçimlendirme ve negatif koşu süreleri artık daha doğal şekilde işleniyor.",
+    "İyileştirildi: Görüntülenen sonuçları tek tıklamayla kopyalayın ve hesap makinesini her zaman üstte tutun; eğik çizgi komutları artık bir işlem değerinden sonra beklenmedik şekilde başlamıyor."
+  ]
+}

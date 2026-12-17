@@ -1,0 +1,10 @@
+{
+    "version": "0.1.11",
+    "date": "2026-12-17",
+    "notes": [
+        "New: Work with calendar dates, relative date offsets, and days until a date; convert running pace to speed and speed to pace, including m/s and km/s.",
+        "New: Organize calculations with labeled categories, category sums, group statistics, grand totals, and progress bars for percentage results.",
+        "Improved: Use k and M number suffixes, more natural percentage phrases, additional length units, and rate-free currency totals; labels, formatting, and negative running times are handled more naturally.",
+        "Improved: Copy displayed results with a click and keep the calculator always on top; slash commands no longer start unexpectedly after an operand."
+    ]
+}

@@ -1,0 +1,10 @@
+{
+  "version": "0.1.11",
+  "date": "2026-12-17",
+  "notes": [
+    "Neu: Mit Kalenderdaten, relativen Datumsverschiebungen und der Anzahl der Tage bis zu einem Datum arbeiten; Laufpace in Geschwindigkeit und Geschwindigkeit in Laufpace umrechnen, auch in m/s und km/s.",
+    "Neu: Berechnungen mit beschrifteten Kategorien, Kategoriesummen, Gruppenstatistiken, Gesamtsummen und Fortschrittsbalken für Prozentwerte organisieren.",
+    "Verbessert: Zahlensuffixe k und M, natürlichere Prozentangaben, zusätzliche Längeneinheiten und Währungssummen ohne Wechselkurse verwenden; Beschriftungen, Formatierungen und negative Laufzeiten werden natürlicher verarbeitet.",
+    "Verbessert: Angezeigte Ergebnisse per Klick kopieren und den Rechner immer im Vordergrund halten; Schrägstrich-Befehle werden nach einem Operanden nicht mehr unerwartet gestartet."
+  ]
+}

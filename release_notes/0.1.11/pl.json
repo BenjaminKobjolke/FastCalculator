@@ -1,0 +1,10 @@
+{
+  "version": "0.1.11",
+  "date": "2026-12-17",
+  "notes": [
+    "Nowość: Obsługa dat kalendarzowych, przesunięć względem daty i liczby dni do wybranej daty; przeliczanie tempa biegu na prędkość i prędkości na tempo, także w m/s i km/s.",
+    "Nowość: Porządkowanie obliczeń za pomocą etykietowanych kategorii, sum kategorii, statystyk grup, sum łącznych i pasków postępu dla wyników procentowych.",
+    "Ulepszenie: Obsługa przyrostków liczbowych k i M, bardziej naturalnych sformułowań procentowych, dodatkowych jednostek długości oraz sum wartości walut bez przeliczania kursów; etykiety, formatowanie i ujemne czasy biegu są teraz obsługiwane w bardziej naturalny sposób.",
+    "Ulepszenie: Kopiowanie wyświetlonych wyników jednym kliknięciem i możliwość utrzymywania kalkulatora zawsze na wierzchu; polecenia rozpoczynane ukośnikiem nie uruchamiają się już nieoczekiwanie po wpisaniu operandu."
+  ]
+}

@@ -1,0 +1,10 @@
+{
+  "version": "0.1.11",
+  "date": "2026-12-17",
+  "notes": [
+    "Jaunums: Aprēķiniet kalendāra datumus, relatīvas datumu nobīdes un dienu skaitu līdz datumam; pārveidojiet skriešanas tempu ātrumā un ātrumu tempā, tostarp m/s un km/s.",
+    "Jaunums: Organizējiet aprēķinus ar nosauktām kategorijām, kategoriju summām, grupu statistiku, kopsummām un progresa joslām procentuālajiem rezultātiem.",
+    "Uzlabojums: Izmantojiet skaitļu apzīmējumus k un M, dabiskākas procentu izteiksmes, papildu garuma mērvienības un valūtu kopsummas bez valūtas kursa; nosaukumi, formatēšana un negatīvs skriešanas laiks tiek apstrādāti dabiskāk.",
+    "Uzlabojums: Kopējiet parādītos rezultātus ar vienu klikšķi un turiet kalkulatoru vienmēr priekšplānā; slīpsvītras komandas pēc operanda ievadīšanas vairs nesākas negaidīti."
+  ]
+}

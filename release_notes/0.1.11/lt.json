@@ -1,0 +1,10 @@
+{
+  "version": "0.1.11",
+  "date": "2026-12-17",
+  "notes": [
+    "Nauja: dirbkite su kalendorinėmis datomis, santykiniais datų poslinkiais ir dienų skaičiumi iki datos; konvertuokite bėgimo tempą į greitį ir greitį į tempą, įskaitant m/s ir km/s.",
+    "Nauja: tvarkykite skaičiavimus naudodami pavadintas kategorijas, kategorijų sumas, grupių statistiką, bendrąsias sumas ir procentinių rezultatų eigos juostas.",
+    "Patobulinta: naudokite skaičių priesagas „k“ ir „M“, natūralesnes procentines formuluotes, daugiau ilgio vienetų ir valiutų sumas be valiutos kurso; etiketės, formatavimas ir neigiami bėgimo laikai pateikiami natūraliau.",
+    "Patobulinta: nukopijuokite rodomus rezultatus spustelėję ir palikite skaičiuotuvą visada viršuje; pasviruoju brūkšniu prasidedančios komandos po operando nebepaleidžiamos netikėtai."
+  ]
+}

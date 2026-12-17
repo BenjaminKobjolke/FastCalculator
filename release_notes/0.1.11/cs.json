@@ -1,0 +1,10 @@
+{
+  "version": "0.1.11",
+  "date": "2026-12-17",
+  "notes": [
+    "Nově: Pracujte s kalendářními daty, relativními posuny dat a počtem dní do určitého data; převádějte tempo běhu na rychlost a rychlost na tempo, včetně jednotek m/s a km/s.",
+    "Nově: Organizujte výpočty pomocí pojmenovaných kategorií, součtů kategorií, statistik skupin, celkových součtů a ukazatelů průběhu u procentuálních výsledků.",
+    "Vylepšeno: Používejte číselné zkratky k a M, přirozenější formulace procent, další jednotky délky a součty částek v různých měnách bez směnných kurzů; práce s popisky, formátováním a zápornými časy běhu je přirozenější.",
+    "Vylepšeno: Zobrazené výsledky můžete zkopírovat kliknutím a kalkulačku ponechat vždy navrchu; příkazy se lomítkem se po zadání operandu už nespouštějí neočekávaně."
+  ]
+}

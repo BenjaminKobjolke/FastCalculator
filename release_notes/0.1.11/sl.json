@@ -1,0 +1,10 @@
+{
+  "version": "0.1.11",
+  "date": "2026-12-17",
+  "notes": [
+    "Novo: Delo s koledarskimi datumi, relativnimi časovnimi zamiki in številom dni do datuma; pretvorba tekaškega tempa v hitrost in hitrosti v tempo, vključno z m/s in km/s.",
+    "Novo: Urejanje izračunov z označenimi kategorijami, vsotami kategorij, statistiko skupin, skupnimi vsotami in vrsticami napredka za odstotne rezultate.",
+    "Izboljšano: Uporaba številskih pripon k in M, bolj naravnih izrazov za odstotke, dodatnih enot za dolžino in skupnih zneskov valut brez menjalnih tečajev; oznake, oblikovanje in negativni časi teka so obravnavani bolj naravno.",
+    "Izboljšano: Kopiranje prikazanih rezultatov s klikom in ohranjanje kalkulatorja vedno na vrhu; ukazi s poševnico se po vnosu operanda ne zaženejo več nepričakovano."
+  ]
+}

@@ -1,0 +1,10 @@
+{
+  "version": "0.1.11",
+  "date": "2026-12-17",
+  "notes": [
+    "Nou: Lucrează cu date calendaristice, decalaje relative de date și numărul de zile până la o anumită dată; convertește ritmul de alergare în viteză și viteza în ritm de alergare, inclusiv în m/s și km/s.",
+    "Nou: Organizează calculele pe categorii cu etichete, calculează sumele pe categorii, statisticile pe grupuri și totalurile generale și afișează bare de progres pentru rezultatele procentuale.",
+    "Îmbunătățit: Folosește sufixele numerice k și M, formulări mai naturale pentru procente, unități de lungime suplimentare și totaluri valutare fără cursuri de schimb; etichetele, formatarea și timpii negativi de alergare sunt gestionate mai natural.",
+    "Îmbunătățit: Copiază rezultatele afișate cu un clic și menține calculatorul mereu deasupra celorlalte ferestre; comenzile cu bară oblică nu mai pornesc neașteptat după un operand."
+  ]
+}
