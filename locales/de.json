@@ -24,7 +24,8 @@
   },
   "results": {
     "copied": "Kopiert",
-    "grand_total_unit_conflict_hint": "Abgeschlossene Gruppen haben inkompatible Einheiten"
+    "grand_total_unit_conflict_hint": "Abgeschlossene Gruppen haben inkompatible Einheiten",
+    "category_unit_conflict_hint": "Passende Kategoriezeilen haben inkompatible Einheiten"
   },
   "release_notes": {
     "title": "FastCalculator — Versionshinweise"

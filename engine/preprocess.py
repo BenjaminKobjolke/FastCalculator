@@ -191,8 +191,16 @@ def strip_label(line: str) -> str:
     Unchanged when there is no such label, so plain expressions and time-like
     "12:30" (no letter before the colon) pass through untouched.
     """
+    return split_label_and_expression(line)[1]
+
+
+def split_label_and_expression(line: str) -> tuple[str | None, str]:
+    """Return a leading label and expression while preserving the old grammar."""
     match = _LABEL_RE.match(line)
-    return match.group(1) if match else line
+    if match is None:
+        return None, line
+    prefix = line[: match.start(1)].strip().rstrip(":").strip()
+    return prefix or None, match.group(1)
 
 
 @dataclass(frozen=True)

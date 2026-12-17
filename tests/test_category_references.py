@@ -1,0 +1,28 @@
+from engine.category_references import parse_category_references
+from gui.document_evaluator import evaluate_document
+
+
+def test_parses_bare_and_quoted_category_names() -> None:
+    refs = parse_category_references('400 - $sum(Food) + $sum("Car payment")')
+    assert [ref.label for ref in refs] == ["Food", "Car payment"]
+
+
+def test_quoted_text_is_preserved_as_a_protected_span() -> None:
+    refs = parse_category_references('$sum("Fuel, and tax")')
+    assert refs[0].label == "Fuel, and tax"
+    assert refs[0].start < refs[0].end
+
+
+def test_non_reference_prefix_does_not_match() -> None:
+    assert parse_category_references("$summary(Food)") == ()
+
+
+def test_document_category_sum_crosses_groups_without_counting_readout() -> None:
+    results = evaluate_document("Food: 82.40\nFuel: 61.15\nFood: 35\n\n$sum(food)")
+    assert results[-1].success
+    assert results[-1].value == 117.4
+
+
+def test_category_readout_does_not_change_group_sum() -> None:
+    results = evaluate_document("Food: 10\n$sum(Food)\n5\n$sum")
+    assert results[-1].value == 15

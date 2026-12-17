@@ -23,5 +23,6 @@ class TK:
     RELEASE_NOTES_TITLE = "release_notes.title"
 
     # Results
+    RESULTS_CATEGORY_UNIT_CONFLICT_HINT = "results.category_unit_conflict_hint"
     RESULTS_COPIED = "results.copied"
     RESULTS_GRAND_TOTAL_UNIT_CONFLICT_HINT = "results.grand_total_unit_conflict_hint"

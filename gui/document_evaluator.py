@@ -15,8 +15,10 @@ from engine.currency import currency_scope
 from engine.errors import CURRENCY_UNAVAILABLE
 from engine.inline import STATISTIC_VARS, scope_key
 from engine.inline_usage import uses_inline_var
+from engine.preprocess import split_label_and_expression
 from engine.units import PACE, TIME, Quantity, dimensionless
 from gui.grand_total import TOTAL_UNIT_CONFLICT, CompletedGroupTotal
+from gui.category_sums import CATEGORY_UNIT_CONFLICT, CategorySums
 from gui.group_statistics import GroupStatistics, add_to_total, group_total_result
 from gui.result_formatting import format_result, inherited_styles
 
@@ -39,6 +41,7 @@ def evaluate_document(text: str, rates: Mapping[str, float] | None = None) -> li
     previous: Quantity | None = None
     completed_total = CompletedGroupTotal()
     stats = GroupStatistics()
+    categories = CategorySums()
     for line in text.split("\n"):
         if not line.strip():
             if contributing:
@@ -77,12 +80,12 @@ def evaluate_document(text: str, rates: Mapping[str, float] | None = None) -> li
             if contributing == 0 and rhs.startswith("-"):
                 sum_value = scope.pop(_SUM_KEY, None)
                 try:
-                    result = evaluate(line, scope)
+                    result = evaluate(line, scope, category_lookup=categories.lookup)
                 finally:
                     if sum_value is not None:
                         scope[_SUM_KEY] = sum_value
             else:
-                result = evaluate(line, scope)
+                result = evaluate(line, scope, category_lookup=categories.lookup)
         labelled = result.statistic not in (None, "count")
         if result.success and labelled and result.kind is None and stats.common_label:
             result = replace(result, unit=stats.common_label)
@@ -99,6 +102,9 @@ def evaluate_document(text: str, rates: Mapping[str, float] | None = None) -> li
             assigns = True
         if result.success and result.quantity is not None:
             previous = result.quantity
+            label, _ = split_label_and_expression(line)
+            if label and not result.summary and result.contributes_to_total:
+                categories.add(label, result.quantity)
             derived_readout = result.summary or uses_inline_var(line, "prev")
             if (
                 total_readout
@@ -126,6 +132,7 @@ def pane_texts(
     *,
     currency_hint: str,
     total_hint: str = "",
+    category_hint: str = "",
     max_decimals: int | None = None,
 ) -> list[str]:
     """Render result rows with caller-localized currency and total hints."""
@@ -135,6 +142,8 @@ def pane_texts(
         if result.error == CURRENCY_UNAVAILABLE
         else total_hint
         if result.error == TOTAL_UNIT_CONFLICT
+        else category_hint
+        if result.error == CATEGORY_UNIT_CONFLICT
         else format_result(result, line, style, max_decimals)
         for line, result, style in zip(lines, results, styles, strict=True)
     ]

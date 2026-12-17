@@ -7,10 +7,12 @@ tree to the whitelist walker in `walker.py`, which is the security boundary.
 from __future__ import annotations
 
 import ast
+from collections.abc import Callable
 from dataclasses import replace
 from datetime import date
 
 from .comparison import compare
+from .category_references import CategoryReference, parse_category_references
 from .dates import CalendarOffset
 from .errors import EmptyLineError, EngineError, UnsafeExpressionError
 from .functions import CONSTANTS, FUNCTIONS
@@ -26,12 +28,18 @@ from .preprocess import (
 )
 from .radix import format_radix, split_radix_output
 from .result import EvalResult
-from .units import DIMLESS, UNITS
+from .units import UNITS, Quantity, dimensionless
 from .walker import Scope, eval_node
 from .words import BOOL_TEXT
 
 
-def evaluate(line: str, scope: Scope, *, today: date | None = None) -> EvalResult:
+def evaluate(
+    line: str,
+    scope: Scope,
+    *,
+    today: date | None = None,
+    category_lookup: Callable[[str], Quantity] | None = None,
+) -> EvalResult:
     """Evaluate one line against `scope`; store the result if it is an assignment.
 
     Never raises: every failure is returned as `EvalResult.fail(...)`.
@@ -47,6 +55,17 @@ def evaluate(line: str, scope: Scope, *, today: date | None = None) -> EvalResul
         raw_expr, radix = split_radix_output(raw_expr)
         raw_expr, as_percent = split_percent_output(raw_expr)
         percent_ratio = is_percent_ratio(raw_expr)
+        category_refs = parse_category_references(raw_expr)
+        eval_scope = dict(scope)
+        for index, ref in reversed(list(enumerate(category_refs))):
+            key = f"_category_{index}"
+            quantity = (
+                category_lookup(ref.label)
+                if category_lookup is not None
+                else dimensionless(0.0)
+            )
+            eval_scope[key] = quantity
+            raw_expr = raw_expr[:ref.start] + key + raw_expr[ref.end:]
         expr = normalize(raw_expr)
         # A line starting with a binary operator continues from the running
         # total: "- 4000" -> "$sum - 4000". Only in document context, where the
@@ -60,14 +79,14 @@ def evaluate(line: str, scope: Scope, *, today: date | None = None) -> EvalResul
         # it. True for both spellings: the implicit "- 4000" and an explicit
         # "$sum - 35%" — adding either back would count the total twice.
         continued = in_document and sum_key in expr
-        known = {*scope, *CONSTANTS, *FUNCTIONS, *UNITS, "_pct", "_time", "_to"}
+        known = {*eval_scope, *CONSTANTS, *FUNCTIONS, *UNITS, "_pct", "_time", "_to"}
         stripped_expr = strip_unknown_words(expr, known)
         tree = ast.parse(stripped_expr.expr, mode="eval")
-        referenced_names = _referenced_scope_names(tree, scope)
+        referenced_names = _referenced_scope_names(tree, eval_scope)
         inline_names = {node.id for node in ast.walk(tree) if isinstance(node, ast.Name)}
         statistic_names = {scope_key(item): item for item in STATISTIC_VARS}
         used_statistics = inline_names.intersection(statistic_names)
-        summary = bool(used_statistics)
+        summary = bool(used_statistics or category_refs)
         direct_statistic = (
             next(iter(used_statistics))
             if len(used_statistics) == 1 and isinstance(tree.body, ast.Name)
@@ -76,8 +95,8 @@ def evaluate(line: str, scope: Scope, *, today: date | None = None) -> EvalResul
         if isinstance(tree.body, ast.Compare):
             if name is not None:
                 raise UnsafeExpressionError("cannot assign a comparison")
-            return _eval_compare(tree.body, scope, uses_german_comparison(stripped))
-        value = eval_node(tree.body, scope, today)
+            return _eval_compare(tree.body, eval_scope, uses_german_comparison(stripped))
+        value = eval_node(tree.body, eval_scope, today)
 
         if isinstance(value, date):
             if name is not None:

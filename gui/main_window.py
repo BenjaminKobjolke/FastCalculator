@@ -143,6 +143,7 @@ class MainWindow(FramelessWindow):
             results,
             currency_hint=currency_hint(self._currency.enabled),
             total_hint=t(TK.RESULTS_GRAND_TOTAL_UNIT_CONFLICT_HINT),
+            category_hint=t(TK.RESULTS_CATEGORY_UNIT_CONFLICT_HINT),
             max_decimals=self._prefs.round_decimals,
         )
         self._results.update_rows(result_lines, results)

@@ -24,7 +24,8 @@
   },
   "results": {
     "copied": "Copied",
-    "grand_total_unit_conflict_hint": "Completed groups have incompatible units"
+    "grand_total_unit_conflict_hint": "Completed groups have incompatible units",
+    "category_unit_conflict_hint": "Matching category rows have incompatible units"
   },
   "release_notes": {
     "title": "FastCalculator — Release Notes"

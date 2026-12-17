@@ -296,3 +296,16 @@ security boundary) is untouched.
 
 Everything else — preprocessing, autocomplete, and coloring — follows from the
 shared `INLINE_VARS` with no further wiring.
+# Category sums
+
+Use `$sum(Food)` to add earlier rows with the same leading label, even across blank lines. Names with spaces or punctuation can be quoted, as in `$sum("Car payment")`. Matching ignores capitalization; a category with no earlier entries is zero. Category readouts do not contribute to group totals. Incompatible units show an error.
+
+```text
+Food: 82.40
+Fuel: 61.15
+Food: 35
+Fun: 20
+
+$sum(Food)       -> 117.40
+400 - $sum(Food) -> 282.60
+```
