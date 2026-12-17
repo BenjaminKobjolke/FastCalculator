@@ -201,15 +201,17 @@ def _input_decimal_style(line: str | None) -> Style:
 
 def _format_hms(seconds: float) -> str:
     total = round(seconds)
-    hours, rem = divmod(total, 3600)
+    sign = "-" if total < 0 else ""
+    hours, rem = divmod(abs(total), 3600)
     minutes, secs = divmod(rem, 60)
-    return f"{hours}:{minutes:02d}:{secs:02d}" if hours else f"{minutes}:{secs:02d}"
+    text = f"{hours}:{minutes:02d}:{secs:02d}" if hours else f"{minutes}:{secs:02d}"
+    return sign + text
 
 
 def _format_mmss(seconds: float) -> str:
     total = round(seconds)
-    minutes, secs = divmod(total, 60)
-    return f"{minutes}:{secs:02d}"
+    minutes, secs = divmod(abs(total), 60)
+    return ("-" if total < 0 else "") + f"{minutes}:{secs:02d}"
 
 
 def _format_quantity(value: float, line: str | None, inherited: Style | None) -> str:

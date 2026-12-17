@@ -112,6 +112,12 @@ def test_running_results_format() -> None:
     assert _formatted("30 min") == ["30:00"]
     assert _formatted("4:30 min/km * 42.195 km") == ["3:09:53"]
     assert _formatted("10 km in mi") == ["6.214 mi"]
+    assert _formatted("24:30 - 25:10") == ["-0:40"]
+    assert _formatted("-0:40") == ["-0:40"]
+    assert _formatted("5:00 /km - 5:10 /km") == ["-0:10 /km"]
+    assert _formatted("5:00 /km + 0:10\n5:00 /km - 10 s\n8:00 /mi + 45 s") == [
+        "5:10 /km", "4:50 /km", "8:45 /mi"
+    ]
 
 
 def test_length_conversions_and_mixed_arithmetic_format() -> None:

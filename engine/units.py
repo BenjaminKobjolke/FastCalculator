@@ -157,6 +157,12 @@ def _add_sub(op: type[ast.operator], left: Quantity, right: Quantity) -> Quantit
         delta = left.mag * right.mag
         mag = left.mag + delta if op is ast.Add else left.mag - delta
         return Quantity(mag, left.dim, left.unit)
+    if op is ast.Add and left.dim == TIME and right.dim == PACE:
+        left, right = right, left
+    if left.dim == PACE and right.dim == TIME:
+        # A duration adjusts a pace per the pace's own display distance.
+        unit = left.unit or _DEFAULT_UNIT[PACE]
+        right = Quantity(right.mag * unit.factor, PACE, unit)
     if left.dim != right.dim:
         raise IncompatibleUnitsError("incompatible units")
     mag = left.mag + right.mag if op is ast.Add else left.mag - right.mag
@@ -189,7 +195,13 @@ def apply_binop(op: type[ast.operator], left: Quantity, right: Quantity) -> Quan
         if right.mag == 0:
             raise ZeroDivisionError("division by zero")
         dim = _sub_dims(left.dim, right.dim)
-        return Quantity(left.mag / right.mag, dim, _pick_unit(dim, left, right))
+        unit = _pick_unit(dim, left, right)
+        if left.dim == TIME and right.dim == LENGTH:
+            if right.unit == UNITS["mi"]:
+                unit = UNITS["_pace_mi"]
+            elif right.unit == UNITS["km"]:
+                unit = UNITS["_pace_km"]
+        return Quantity(left.mag / right.mag, dim, unit)
     if op is ast.Pow:
         _require_dimless(left, right)
         return dimensionless(left.mag**right.mag)

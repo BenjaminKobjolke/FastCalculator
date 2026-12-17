@@ -65,6 +65,8 @@ add):
 ```
 
 A time result always renders as `h:mm:ss` (or `m:ss` under an hour).
+Negative durations use one leading minus sign, for example `24:30 - 25:10`
+renders as `-0:40`.
 
 ## Pace = time ÷ distance
 
@@ -87,6 +89,21 @@ marathon * 5:00 /km   -> 3:30:58
 45:00 / 5:00 /km      -> 9 km
 10 mi * 8:00 /mi      -> 1:20:00
 ```
+
+Add or subtract a duration to adjust a pace. The duration is counted per the
+pace's displayed distance unit, and the result keeps `/km` or `/mi`:
+
+```
+5:00 /km + 0:10   -> 5:10 /km
+5:00 /km - 10 s   -> 4:50 /km
+8:00 /mi + 45 s   -> 8:45 /mi
+pace = 3:30:00 / 42.195 km
+pace + 0:10       -> 5:09 /km
+```
+
+Negative pace differences also keep their sign, such as
+`5:00 /km - 5:10 /km -> -0:10 /km`. Implicit group totals still restart when
+time and pace rows meet; use an explicit pace expression for an adjustment.
 
 ## Finish time = pace × distance
 

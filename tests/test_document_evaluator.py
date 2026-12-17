@@ -15,6 +15,15 @@ def test_scope_flows_between_lines() -> None:
     assert results[2].value == 15
 
 
+def test_signed_time_assignment_and_pace_adjustment_share_document_scope() -> None:
+    results = evaluate_document("delta = -0:40\ndelta\npace = 8:00 /mi\npace + 45 s")
+    assert results[0].success and results[0].value == -40
+    assert results[1].success and results[1].value == -40
+    assert results[3].kind == "pace" and results[3].unit == "/mi"
+    assert results[3].quantity is not None
+    assert results[3].quantity.mag == pytest.approx(525 / 1609.344)
+
+
 def test_deleting_source_line_breaks_dependents() -> None:
     # no "x = ..." line -> "x hoch 2" can no longer resolve x
     results = evaluate_document("x hoch 2")

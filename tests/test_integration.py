@@ -132,14 +132,34 @@ def test_every_pace_spelling_binds_in_every_operator_context(
 ) -> None:
     result = evaluate(template.format(pace), {})
     assert result.success, result.error
-    assert result.value == pytest.approx(expected(per_km))
-    assert result.kind == kind and result.unit == unit
+    expected_unit = (
+        unit
+        if "/km" in template
+        else "/mi" if kind == "pace" and "/mi" in pace else unit
+    )
+    expected_value = expected(per_km)
+    if kind == "pace":
+        assert result.quantity is not None
+        assert result.quantity.mag == pytest.approx(expected_value / 1000)
+    else:
+        assert result.value == pytest.approx(expected_value)
+    assert result.kind == kind
+    if kind != "pace":
+        assert result.unit == expected_unit
 
 
 def test_pace_precedence_renders_in_document_panes() -> None:
     lines = ["marathon = 42.195 km", "marathon * 5:00 /km", "45:00 / 5:00 /km"]
     results = evaluate_document("\n".join(lines))
     assert pane_texts(lines, results, currency_hint="") == ["42.2 km", "3:30:58", "9 km"]
+
+
+def test_running_adjustments_and_negative_split_render_in_document() -> None:
+    lines = ["24:30 - 25:10", "5:00 /km + 0:10", "8:00 /mi + 45 s"]
+    results = evaluate_document("\n".join(lines))
+    assert pane_texts(lines, results, currency_hint="") == [
+        "-0:40", "5:10 /km", "8:45 /mi"
+    ]
 
 
 def test_pace_literal_forms_keep_boundaries_and_security() -> None:

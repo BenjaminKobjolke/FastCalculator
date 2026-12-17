@@ -97,6 +97,22 @@ def test_time_over_distance_is_pace() -> None:
     assert math.isclose(value, 300.0)  # 300 s/km == 5:00 /km
 
 
+def test_pace_arithmetic_keeps_distance_preference_and_accepts_durations() -> None:
+    km = apply_binop(ast.Div, Quantity(300, TIME), unit_quantity(UNITS["km"]))
+    mi = apply_binop(ast.Div, Quantity(480, TIME), unit_quantity(UNITS["mi"]))
+    assert km.unit == UNITS["_pace_km"]
+    assert mi.unit == UNITS["_pace_mi"]
+    assert apply_binop(ast.Add, km, Quantity(10, TIME)).mag == 0.31
+    assert apply_binop(ast.Add, Quantity(10, TIME), mi).unit == mi.unit
+    assert math.isclose(apply_binop(ast.Add, mi, Quantity(45, TIME)).mag, 525 / 1609.344)
+    faster = apply_binop(ast.Sub, mi, Quantity(45, TIME))
+    assert math.isclose(faster.mag, 435 / 1609.344) and faster.unit == mi.unit
+    with pytest.raises(IncompatibleUnitsError):
+        apply_binop(ast.Sub, Quantity(10, TIME), km)
+    with pytest.raises(IncompatibleUnitsError):
+        apply_binop(ast.Add, km, dimensionless(10))
+
+
 def test_distance_over_time_is_speed() -> None:
     dist = apply_binop(ast.Mult, dimensionless(10), unit_quantity(UNITS["km"]))
     time = Quantity(3000.0, TIME)

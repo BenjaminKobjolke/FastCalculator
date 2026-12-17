@@ -16,7 +16,7 @@ from engine.currency import CURRENCY_UNAVAILABLE, currency_scope
 from engine.errors import IncompatibleUnitsError
 from engine.inline import STATISTIC_VARS, scope_key
 from engine.inline_usage import uses_inline_var
-from engine.units import Quantity, apply_binop, dimensionless
+from engine.units import PACE, TIME, Quantity, apply_binop, dimensionless
 from gui.grand_total import TOTAL_UNIT_CONFLICT, CompletedGroupTotal
 from gui.group_statistics import GroupStatistics
 from gui.result_formatting import format_result, inherited_styles
@@ -74,7 +74,19 @@ def evaluate_document(text: str, rates: Mapping[str, float] | None = None) -> li
         if total_readout and completed_total.conflicted:
             result = EvalResult.fail(TOTAL_UNIT_CONFLICT)
         else:
-            result = evaluate(line, scope)
+            # The synthetic zero is only a continuation base; don't let it
+            # reinterpret a leading signed time or pace as binary addition.
+            stripped = line.lstrip()
+            rhs = stripped.partition("=")[2].lstrip() if "=" in stripped else stripped
+            if contributing == 0 and rhs.startswith("-"):
+                sum_value = scope.pop(_SUM_KEY, None)
+                try:
+                    result = evaluate(line, scope)
+                finally:
+                    if sum_value is not None:
+                        scope[_SUM_KEY] = sum_value
+            else:
+                result = evaluate(line, scope)
         labelled = result.statistic not in (None, "count")
         if result.success and labelled and result.kind is None and stats.common_label:
             result = replace(result, unit=stats.common_label)
@@ -105,6 +117,9 @@ def evaluate_document(text: str, rates: Mapping[str, float] | None = None) -> li
             if result.continued:
                 group_total = result.quantity
             else:
+                if {group_total.dim, result.quantity.dim} == {TIME, PACE}:
+                    group_total = result.quantity
+                    continue
                 try:
                     group_total = apply_binop(ast.Add, group_total, result.quantity)
                 except IncompatibleUnitsError:
