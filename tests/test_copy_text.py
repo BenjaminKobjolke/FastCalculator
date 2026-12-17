@@ -80,3 +80,12 @@ def test_percent_ratio_copy_keeps_display_and_assignment_behavior() -> None:
 
     assert build_copy_text(lines, results) == "r = 50 as % of 200\n50 as % of 200 = 25%"
     assert last_result_text(lines, results) == "25%"
+
+
+def test_percent_rate_copy_uses_amount_precision_and_rate_separator() -> None:
+    lines = ["15,625% of 200", "15.5% of 200.00"]
+    results = evaluate_document("\n".join(lines))
+    assert build_copy_text(lines, results) == (
+        "15,625% of 200 = 31,25\n15.5% of 200.00 = 31.00"
+    )
+    assert last_result_text(lines, results) == "31.00"

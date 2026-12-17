@@ -211,6 +211,20 @@ def test_sum_percent_example() -> None:
     assert results[1].value == 1900
 
 
+@pytest.mark.parametrize("line, expected", [
+    ("15.5% of 200", "31"), ("15,5% of 200", "31"),
+    ("7.5% of 80", "6"), ("12.5% of 80", "10"),
+    ("200 * 15.5%", "31"), ("15.5% of 200.00", "31.00"),
+    ("15,625% of 200", "31,25"), ("15.5 percent of 200", "31"),
+    ("15.5%", "0.155"), ("10.500 % 3", "1.500"),
+    ("34.234,8 + 19.555%", "40.929,4"), ("1.234.567 + 19,5%", "1.475.307,565"),
+    ("1.234,5% of 200", "2.469"),
+])
+def test_percent_rate_does_not_set_result_precision(line: str, expected: str) -> None:
+    result = evaluate_document(line)[0]
+    assert format_result(result, line) == expected
+
+
 def test_leading_operator_continues_running_total() -> None:
     # The reported case: "- 4000" under "2000 plus 2000" means 4000 - 4000.
     results = evaluate_document("2000 plus 2000\n- 4000")

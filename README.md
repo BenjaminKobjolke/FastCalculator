@@ -25,7 +25,9 @@ natural-language operators in **English and German**.
   `255 in hex`, `10 in bin`, or `15 in oct` to display whole numbers in a base.
 - **Output mirrors your decimal style** — if the line uses explicit decimals,
   the result copies the separator and place count: `100.00 + 19%` = `119.00`,
-  `100,00 + 19%` = `119,00`.
+  `100,00 + 19%` = `119,00`. In percent-of calculations, precision comes from
+  the amount, while the rate can choose the separator: `15.5% of 200` = `31`,
+  `15.5% of 200.00` = `31.00`, `15,625% of 200` = `31,25`.
 - **Variables across lines** — assign once, reuse below:
   ```
   x = 10

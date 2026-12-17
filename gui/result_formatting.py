@@ -23,6 +23,7 @@ class Style(NamedTuple):
 
 _PLAIN_STYLE = Style(".", None, False)
 _INPUT_DECIMAL_RE = re.compile(r"\d+([.,])(\d+)")
+_RATE_SUFFIX_RE = re.compile(r"\s*(?:%(?!\s*\d)|percent\b|prozent\b)", re.IGNORECASE)
 _THOUSANDS_RE = re.compile(r"(?<=\d)(?=(?:\d{3})+$)")
 
 
@@ -164,6 +165,7 @@ def format_result(
         number = _format_number(result.value) if max_decimals is None else _format_capped(
             result.value, max_decimals
         )
+        number = number.replace(".", style.sep)
     else:
         number = f"{result.value:.{places}f}".replace(".", style.sep)
     number = _grouped(number, style)
@@ -175,15 +177,16 @@ def format_result(
 def _input_decimal_style(line: str | None) -> Style:
     if not line:
         return _PLAIN_STYLE
+    text = strip_grouping(line)
+    decimals = list(_INPUT_DECIMAL_RE.finditer(text))
+    amounts = [match for match in decimals if not _RATE_SUFFIX_RE.match(text, match.end())]
+    places = max((len(match.group(2)) for match in amounts), default=None)
     group_sep = grouping_separator(line)
-    if group_sep is None:
-        matches = _INPUT_DECIMAL_RE.findall(line)
-        if not matches:
-            return _PLAIN_STYLE
-        return Style(matches[0][0], max(len(frac) for _, frac in matches), False)
-    matches = _INPUT_DECIMAL_RE.findall(strip_grouping(line))
-    places = max((len(frac) for _, frac in matches), default=None)
-    return Style("," if group_sep == "." else ".", places, True)
+    if group_sep is not None:
+        return Style("," if group_sep == "." else ".", places, True)
+    # A rate never sets precision, but its separator counts when no amount has one.
+    styled = amounts or decimals
+    return Style(styled[0].group(1) if styled else ".", places, False)
 
 
 def _format_hms(seconds: float) -> str:

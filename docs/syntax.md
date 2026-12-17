@@ -8,10 +8,13 @@ on the right. A line can be bare math, or math wrapped in words — both compute
 - **`,` and `.` are both the decimal point.** `3,5` and `3.5` are the same.
 - Because `,` is a decimal point, multi-argument functions use `;` to separate
   arguments: `min(3;9;1)`.
-- The result mirrors your input's decimal style: `100,00 + 19%` reads back as
+- Amount decimals set result precision: `100,00 + 19%` reads back as
   `119,00` (comma, two places). Lines using a saved variable or `$prev` also inherit
   that value's decimal style, including after a blank line. See
   [inline-variables.md](inline-variables.md#formatting).
+- Percent-rate decimals do not pad or round the result. The amount sets precision,
+  while the rate can choose the separator: `15.5% of 200` → `31`,
+  `15.5% of 200.00` → `31.00`, and `15,625% of 200` → `31,25`.
 
 ## Operators
 
