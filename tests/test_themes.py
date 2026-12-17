@@ -2,7 +2,18 @@
 
 from __future__ import annotations
 
-from gui.themes import THEMES, Theme, is_valid_hex, syntax_colors, theme_names
+import pytest
+
+from gui.themes import (
+    THEMES,
+    ResultBarPalette,
+    Theme,
+    color_contrast,
+    effective_result_bar_palette,
+    is_valid_hex,
+    syntax_colors,
+    theme_names,
+)
 
 
 def test_dracula_colors() -> None:
@@ -31,6 +42,27 @@ def test_syntax_colors_includes_inline() -> None:
 def test_every_theme_sets_a_valid_inline_color() -> None:
     for theme in THEMES.values():
         assert is_valid_hex(theme.inline)
+
+
+def test_every_theme_has_a_complete_typed_result_bar_palette() -> None:
+    assert all(isinstance(theme.result_bars, ResultBarPalette) for theme in THEMES.values())
+    for theme in THEMES.values():
+        palette = theme.result_bars
+        assert all(
+            is_valid_hex(color)
+            for color in (palette.track, palette.border, palette.fill, palette.warning)
+        )
+        assert palette.warning != palette.fill
+
+
+@pytest.mark.parametrize("theme", list(THEMES.values()))
+def test_effective_palette_keeps_meaningful_colors_distinct(theme: Theme) -> None:
+    palette = effective_result_bar_palette(theme.background, theme.result_bars)
+
+    assert color_contrast(palette.track, theme.background) >= 3.0
+    assert color_contrast(palette.border, theme.background) >= 3.0
+    assert color_contrast(palette.fill, palette.track) >= 3.0
+    assert color_contrast(palette.warning, palette.track) >= 3.0
 
 
 def test_is_valid_hex_rejects_bad() -> None:

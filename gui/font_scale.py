@@ -13,6 +13,11 @@ def clamp_font_size(size: int) -> int:
     return max(MIN_POINT_SIZE, min(MAX_POINT_SIZE, size))
 
 
-def results_width(char_width_px: int, margin_px: int, char_count: int) -> int:
-    """Pixel width for the results pane: widest result + both margins."""
-    return char_width_px * max(char_count, MIN_RESULT_CHARS) + 2 * margin_px
+def results_width(
+    char_width_px: int,
+    margin_px: int,
+    char_count: int,
+    gutter_px: int = 0,
+) -> int:
+    """Pixel width for the widest result, both margins, and optional adornment gutter."""
+    return char_width_px * max(char_count, MIN_RESULT_CHARS) + 2 * margin_px + gutter_px

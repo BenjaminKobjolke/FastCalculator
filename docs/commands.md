@@ -22,6 +22,7 @@ they are not math and produce no result value.
 | `/round <n\|off>` | Cap displayed results at `n` decimals (rounds, never pads: `3.14159` → `3,14`, `5` stays `5`). `off` restores full precision. Persists. |
 | `/window-opacity <n>` | Set window opacity to `n` percent (clamped 10–100). Persists. |
 | `/window-on-top <on\|off>` | Keep the calculator above other windows; no argument toggles. Defaults off and persists across restarts. |
+| `/window-bars <on\|off>` | Show or hide percentage-result bars; no argument toggles. Defaults on and persists across restarts. |
 | `/window-title` | Toggle the title bar (show / hide). Persists. Hidden bar still keeps native Aero Snap / Win+Arrow on Windows. |
 | `/window-background-color <hex>` | Set the pane background, e.g. `#282a36`. Persists. |
 | `/window-font-color <hex>` | Set the pane text color, e.g. `#f8f8f2`. Persists. |
@@ -51,7 +52,10 @@ is restored after restarting FastCalculator. Invalid values are ignored.
 
 Preset themes: `dracula`, `nord`, `monokai`, `solarized-dark`, `solarized-light`.
 Each preset sets a full palette — background, font color, and the four syntax
-token colors.
+token colors, plus the percentage-bar track, border, fill and warning colors.
+These bar colors are saved as concrete values so they restore even when the
+selected theme name is not stored. Custom backgrounds adjust the effective bar
+colors for contrast.
 
 ## Syntax coloring
 

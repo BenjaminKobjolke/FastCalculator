@@ -199,6 +199,7 @@ def test_suggest_window_family() -> None:
         "/window-function-color",
         "/window-variable-color",
         "/window-inline-color",
+        "/window-bars",
     ]
 
 
@@ -230,6 +231,13 @@ def test_parse_command_line_highlighting_toggle() -> None:
     assert parse_command_line("/window-highlighting off") == ("/window-highlighting", "off")
 
 
+def test_window_bars_command_is_discoverable_and_parsed() -> None:
+    assert suggest("/window-b") == ["/window-background-color", "/window-bars"]
+    assert parse_command_line("/window-bars on") == ("/window-bars", "on")
+    assert parse_command_line("/window-bars OFF") == ("/window-bars", "OFF")
+    assert parse_command_line("/window-bars") == ("/window-bars", "")
+
+
 def test_parse_command_line_margin() -> None:
     assert parse_command_line("/window-margin 12") == ("/window-margin", "12")
 
@@ -246,7 +254,7 @@ def test_parse_command_line_color_with_hex() -> None:
 
 
 def test_suggest_background_color() -> None:
-    assert suggest("/window-b") == ["/window-background-color"]
+    assert suggest("/window-b") == ["/window-background-color", "/window-bars"]
 
 
 def test_suggest_font_color() -> None:

@@ -80,6 +80,23 @@ usual decimal style and `/round` display limit, while its stored value keeps ful
 precision. The percent phrases also accept comma decimals. A bare `%` between
 two values remains modulo.
 
+### Percentage bars
+
+Successful as % of and as a % of results show a compact bar by default.
+For example:
+
+    food = 400
+    82.40 + 61.15 as % of food   -> 35.89%   (bar about 36% full)
+
+The bar is display-only: clicking it copies the same 35.89% as clicking the
+number, and /copy, /copy-last, selection and paste-last keep their usual text
+without bar graphics. Zero and negative ratios have an empty bar; exactly 100%
+fills it normally; values above 100% fill the bar in amber while the exact
+signed percentage stays readable. /window-bars on and /window-bars off show or
+hide bars; /window-bars toggles. Bars start on, and the preference is saved as
+window/bars_enabled. Each theme saves concrete track, border, fill and warning
+colors; older settings derive visible colors from the current pane background.
+
 Reverse phrases recover the original amount from a discounted, increased, or
 percentage result:
 

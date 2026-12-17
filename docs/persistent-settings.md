@@ -10,6 +10,11 @@ registry under `HKEY_CURRENT_USER\Software\BenjaminKobjolke\FastCalculator`.
 | `editor/font_point_size` | notepad font size (pt) | `12` | `MainWindow.__init__` | `_adjust_font` |
 | `window/frameless` | title bar hidden (via `FramelessWindow.set_frameless`) | `True` (hidden) | `WindowChrome.restore` | `/window-title` (`WindowChrome.toggle_title`) |
 | `window/on_top` | keep calculator above other windows | `False` (off) | `WindowChrome.restore` | `/window-on-top` (`WindowChrome.set_on_top`) |
+| `window/bars_enabled` | show percentage-result bars | `True` (on) | `EditorPrefs.restore_bars` | `/window-bars` (`EditorPrefs.set_bars`) |
+| `window/result_bar_track` | neutral bar track color, hex | theme default, derived for legacy settings | `Appearance.restore_colors` | `/window-theme` |
+| `window/result_bar_border` | bar outline color, hex | theme default, derived for legacy settings | `Appearance.restore_colors` | `/window-theme` |
+| `window/result_bar_fill` | normal progress color, hex | theme accent, derived for legacy settings | `Appearance.restore_colors` | `/window-theme` |
+| `window/result_bar_warning` | over-100% bar color, hex | amber theme color, derived for legacy settings | `Appearance.restore_colors` | `/window-theme` |
 | `window/opacity` | window opacity, percent (clamped 10–100) | `100` (opaque) | `WindowChrome.restore` | `/window-opacity` (`WindowChrome.set_opacity`) |
 | `window/bg_color` | pane background, hex (`#rrggbb`) | unset → Qt palette | `_restore_colors` | `/window-background-color`, `/window-theme` |
 | `window/font_color` | pane text color, hex (`#rrggbb`) | unset → Qt palette | `_restore_colors` | `/window-font-color`, `/window-theme` |
@@ -36,7 +41,9 @@ become fully invisible — a frameless, transparent window would be unrecoverabl
 The results pane has no fixed width: `_update_results_width` derives it from the
 current font metrics and document margin (`results_width`, `gui/font_scale.py`)
 and re-runs on startup, zoom (`_adjust_font`) and `/window-margin`, so restored
-large fonts never clip the results.
+large fonts never clip the results. A graphical gutter is reserved only while
+bars are enabled and a percentage row is visible; it collapses first in a
+narrow pane.
 
 ## Document restore
 

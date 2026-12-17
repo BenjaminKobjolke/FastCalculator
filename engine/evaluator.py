@@ -28,7 +28,7 @@ from .preprocess import (
 )
 from .radix import format_radix, split_radix_output
 from .result import EvalResult
-from .units import UNITS, Quantity, dimensionless
+from .units import DIMLESS, UNITS, Quantity, dimensionless
 from .walker import Scope, eval_node
 from .words import BOOL_TEXT
 

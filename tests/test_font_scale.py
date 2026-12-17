@@ -33,3 +33,7 @@ def test_results_width_clamps_to_minimum() -> None:
 
 def test_results_width_grows_with_char_width() -> None:
     assert results_width(20, 8, 12) > results_width(10, 8, 12)
+
+
+def test_results_width_includes_optional_graphical_gutter() -> None:
+    assert results_width(10, 8, 12, gutter_px=64) == results_width(10, 8, 12) + 64

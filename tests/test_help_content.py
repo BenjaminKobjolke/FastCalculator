@@ -74,3 +74,22 @@ def test_percent_help_documents_reverse_phrases_in_both_languages() -> None:
         assert "20% Rabatt auf was ist 1000" in build_help_markdown()
     finally:
         i18n.set_language("en")
+
+
+def test_result_bars_help_documents_example_toggle_and_overflow_in_both_languages() -> None:
+    try:
+        i18n.set_language("en")
+        english = build_help_markdown()
+        assert "/window-bars" in english
+        assert "food = 400" in english
+        assert "100%" in english
+        assert "amber" in english
+
+        i18n.set_language("de")
+        german = build_help_markdown()
+        assert "/window-bars" in german
+        assert "food = 400" in german
+        assert "100%" in german
+        assert "amber" in german.lower()
+    finally:
+        i18n.set_language("en")

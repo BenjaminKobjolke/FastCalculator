@@ -15,6 +15,7 @@ from PySide6.QtGui import QTextDocument
 from PySide6.QtWidgets import QInputDialog, QWidget
 
 from app_logger import AppLogger
+from gui.results_pane import ResultsPane
 from gui.window_limits import (
     DEFAULT_MARGIN,
     MAX_DECIMALS,
@@ -33,11 +34,13 @@ class EditorPrefs:
         self,
         window: QWidget,
         documents: tuple[QTextDocument, QTextDocument],
+        results_pane: ResultsPane,
         on_margin_change: Callable[[], None],
         on_round_change: Callable[[], None],
     ) -> None:
         self._window = window
         self._documents = documents
+        self._results_pane = results_pane
         self._on_margin_change = on_margin_change
         self._on_round_change = on_round_change
         self.round_decimals: int | None = None
@@ -74,6 +77,24 @@ class EditorPrefs:
     def restore_round(self) -> None:
         saved = QSettings().value("window/round_decimals")
         self.round_decimals = clamp_decimals(int(saved)) if saved is not None else None
+
+    def restore_bars(self) -> None:
+        saved = QSettings().value("window/bars_enabled")
+        self._results_pane.set_bars_enabled(saved is None or bool(saved))
+
+    def set_bars(self, arg: str) -> None:
+        value = arg.strip().lower()
+        if value == "on":
+            enabled = True
+        elif value == "off":
+            enabled = False
+        elif not value:
+            enabled = not self._results_pane.bars_enabled
+        else:
+            _log.info("ignored /window-bars with invalid arg %r", arg)
+            return
+        self._results_pane.set_bars_enabled(enabled)
+        QSettings().setValue("window/bars_enabled", enabled)
 
     def set_round(self, arg: str) -> None:
         if arg.lower() == "off":

@@ -14,6 +14,7 @@ from engine.inline import INLINE_VARS
 from gui.result_formatting import Style, format_result
 
 WINDOW_ON_TOP_COMMAND = "/window-on-top"
+WINDOW_BARS_COMMAND = "/window-bars"
 
 COMMANDS: list[str] = [
     "/about",
@@ -40,6 +41,7 @@ COMMANDS: list[str] = [
     "/window-function-color",
     "/window-variable-color",
     "/window-inline-color",
+    WINDOW_BARS_COMMAND,
 ]
 
 # Inline `$`-variable tokens, autocompleted like commands but kept in the text.

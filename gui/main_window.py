@@ -10,6 +10,7 @@ from PySide6.QtGui import (
     QFont,
     QFontMetrics,
     QGuiApplication,
+    QResizeEvent,
 )
 from PySide6.QtWidgets import (
     QHBoxLayout,
@@ -19,11 +20,16 @@ from PySide6.QtWidgets import (
 
 from app_logger import AppLogger
 from gui.command_edit import CommandEdit
-from gui.commands import WINDOW_ON_TOP_COMMAND, build_copy_text, last_result_text
+from gui.commands import (
+    WINDOW_BARS_COMMAND,
+    WINDOW_ON_TOP_COMMAND,
+    build_copy_text,
+    last_result_text,
+)
 from gui.currency_prefs import CurrencyPrefs
 from gui.currency_rates import currency_hint
 from gui.document_evaluator import evaluate_document, inherited_styles, pane_texts
-from gui.font_scale import clamp_font_size, results_width
+from gui.font_scale import MIN_RESULT_CHARS, clamp_font_size, results_width
 from gui.font_shortcuts import install_font_shortcuts
 from gui.frameless_win import FramelessWindow
 from gui.i18n import t
@@ -79,6 +85,7 @@ class MainWindow(FramelessWindow):
 
         self._results = ResultsPane()
         self._results.setFont(font)
+        self._results.barLayoutChanged.connect(self._update_results_width)
         self._result_chars = 0
 
         container = QWidget()
@@ -90,16 +97,18 @@ class MainWindow(FramelessWindow):
         self.setCentralWidget(container)
 
         self._highlighter = MathHighlighter(self._input.document())
-        self._appearance = Appearance(self, self._highlighter)
+        self._appearance = Appearance(self, self._highlighter, self._results)
         self._appearance.restore_colors()
         self._prefs = EditorPrefs(
             self,
             (self._input.document(), self._results.document()),
+            self._results,
             self._update_results_width,
             self._recalculate,
         )
         self._prefs.restore_margin()
         self._prefs.restore_round()
+        self._prefs.restore_bars()
         self._currency = CurrencyPrefs(self._recalculate)
         self._currency.restore()
         self._update_results_width()
@@ -130,10 +139,24 @@ class MainWindow(FramelessWindow):
         QSettings().setValue("editor/font_point_size", size)
 
     def _update_results_width(self) -> None:
-        # Pane width must track font + margin + content, or results get clipped.
+        if not hasattr(self, "_results"):
+            return
         char_w = QFontMetrics(self._font).horizontalAdvance("0")
         margin = round(self._results.document().documentMargin())
-        self._results.setFixedWidth(results_width(char_w, margin, self._result_chars))
+        max_pane_width = max(1, self.width() // 2)
+        min_text_width = char_w * MIN_RESULT_CHARS + 2 * margin
+        self._results.set_gutter_limit(max(0, max_pane_width - min_text_width))
+        desired = results_width(
+            char_w,
+            margin,
+            self._result_chars,
+            gutter_px=self._results.gutter_width,
+        )
+        self._results.setFixedWidth(min(desired, max_pane_width))
+
+    def resizeEvent(self, event: QResizeEvent) -> None:  # noqa: N802
+        super().resizeEvent(event)
+        self._update_results_width()
 
     def _recalculate(self) -> None:
         lines = self._input.toPlainText().split("\n")
@@ -186,6 +209,9 @@ class MainWindow(FramelessWindow):
             return
         if name.startswith("/window-theme"):
             self._appearance.set_theme(name.partition(" ")[2].strip())
+            return
+        if name == WINDOW_BARS_COMMAND or name.startswith(f"{WINDOW_BARS_COMMAND} "):
+            self._prefs.set_bars(name.partition(" ")[2])
             return
         if name.startswith("/window-margin"):
             self._prefs.set_margin(name.partition(" ")[2].strip())

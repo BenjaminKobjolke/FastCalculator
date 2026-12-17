@@ -10,30 +10,59 @@ highlighter; `MainWindow._run_command` just delegates.
 from __future__ import annotations
 
 from PySide6.QtCore import QSettings
+from PySide6.QtGui import QPalette
 from PySide6.QtWidgets import QInputDialog, QWidget
 
 from app_logger import AppLogger
 from gui.highlighter import MathHighlighter
-from gui.themes import THEMES, is_valid_hex, syntax_colors, theme_names
+from gui.results_pane import ResultsPane
+from gui.themes import (
+    THEMES,
+    ResultBarPalette,
+    effective_result_bar_palette,
+    is_valid_hex,
+    syntax_colors,
+    theme_names,
+)
 
 _log = AppLogger.get(__name__)
+
+
+_BAR_SETTING_KEYS = {
+    "track": "window/result_bar_track",
+    "border": "window/result_bar_border",
+    "fill": "window/result_bar_fill",
+    "warning": "window/result_bar_warning",
+}
 
 
 class Appearance:
     """Owns pane background/foreground and drives the syntax highlighter."""
 
-    def __init__(self, window: QWidget, highlighter: MathHighlighter) -> None:
+    def __init__(
+        self, window: QWidget, highlighter: MathHighlighter, results_pane: ResultsPane
+    ) -> None:
         self._window = window
         self._highlighter = highlighter
+        self._results_pane = results_pane
         self._bg: str | None = None
         self._fg: str | None = None
+        self._bar_base = THEMES["dracula"].result_bars
 
     # --- background / foreground -------------------------------------------
 
     def restore_colors(self) -> None:
-        self._bg = QSettings().value("window/bg_color")
-        self._fg = QSettings().value("window/font_color")
+        settings = QSettings()
+        self._bg = settings.value("window/bg_color")
+        self._fg = settings.value("window/font_color")
+        base = self._default_bar_palette()
+        values = {
+            name: self._validated_color(settings.value(key), getattr(base, name))
+            for name, key in _BAR_SETTING_KEYS.items()
+        }
+        self._bar_base = ResultBarPalette(**values)
         self._apply_colors()
+        self._apply_bar_palette()
 
     def _apply_colors(self) -> None:
         # One rule on the window cascades to both QPlainTextEdit panes; the
@@ -65,6 +94,8 @@ class Appearance:
         else:
             self._fg = arg
         self._apply_colors()
+        if key == "window/bg_color":
+            self._apply_bar_palette()
         QSettings().setValue(key, arg)
 
     def set_theme(self, arg: str) -> None:
@@ -79,10 +110,36 @@ class Appearance:
             _log.info("ignored /window-theme with unknown name %r", arg)
             return
         self._bg, self._fg = theme.background, theme.foreground
+        self._bar_base = theme.result_bars
         self._apply_colors()
         QSettings().setValue("window/bg_color", self._bg)
         QSettings().setValue("window/font_color", self._fg)
+        for name, key in _BAR_SETTING_KEYS.items():
+            QSettings().setValue(key, getattr(self._bar_base, name))
+        self._apply_bar_palette()
         self._highlighter.apply_theme_colors(syntax_colors(theme))
+
+    def _default_bar_palette(self) -> ResultBarPalette:
+        defaults = THEMES["dracula"].result_bars
+        return ResultBarPalette(
+            defaults.track,
+            defaults.border,
+            self._highlighter.color("inline"),
+            defaults.warning,
+        )
+
+    def _validated_color(self, value: object, fallback: str) -> str:
+        color = str(value).strip() if value is not None else ""
+        return color if is_valid_hex(color) else fallback
+
+    def _effective_background(self) -> str:
+        if self._bg and is_valid_hex(self._bg):
+            return self._bg
+        return self._results_pane.palette().color(QPalette.ColorRole.Base).name()
+
+    def _apply_bar_palette(self) -> None:
+        palette = effective_result_bar_palette(self._effective_background(), self._bar_base)
+        self._results_pane.set_bar_palette(palette)
 
     # --- syntax colors -----------------------------------------------------
 
