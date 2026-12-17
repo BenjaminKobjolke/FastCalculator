@@ -40,6 +40,8 @@ class EvalResult:
     quantity: Quantity | None = None
     text: str | None = None
     continued: bool = False
+    summary: bool = False
+    statistic: str | None = None
 
     @classmethod
     def ok(cls, value: float, assigned_name: str | None = None) -> EvalResult:
@@ -62,6 +64,8 @@ class EvalResult:
         text: str,
         assigned_name: str | None = None,
         continued: bool = False,
+        summary: bool = False,
+        statistic: str | None = None,
     ) -> EvalResult:
         """Build a radix display result while retaining its computed quantity."""
 
@@ -73,6 +77,8 @@ class EvalResult:
             quantity=q,
             text=text,
             continued=continued,
+            summary=summary,
+            statistic=statistic,
         )
 
     @classmethod
@@ -82,6 +88,8 @@ class EvalResult:
         assigned_name: str | None = None,
         continued: bool = False,
         unit_label: str | None = None,
+        summary: bool = False,
+        statistic: str | None = None,
     ) -> EvalResult:
         """Build a result from a computed quantity, splitting it into the display
         magnitude plus its `kind`/`unit` labels (and keeping the quantity itself).
@@ -99,4 +107,6 @@ class EvalResult:
             unit=unit if unit is not None else unit_label,
             quantity=q,
             continued=continued,
+            summary=summary,
+            statistic=statistic,
         )

@@ -10,6 +10,22 @@ use it inside any expression.
 | `$sum`   | Total of the results above, within the current group. |
 | `$prev`  | Value from the nearest earlier line that produced a result. |
 | `$avg`   | Average of the successful values in the current group. |
+| `$min` | Smallest contributing value. |
+| `$max` | Largest contributing value. |
+| `$count` | Number of contributing lines. |
+| `$median` | Median contributing value. |
+| `$stdev` | Population standard deviation (zero for one value). |
+
+Statistics describe successful quantity results above them. Summary lines do not
+change the running total or feed later statistics. Empty groups have no statistics;
+`$count` is also undefined. Incompatible dimensions keep the count but make value
+statistics undefined until a blank line resets the group. Continuation rows contribute
+their resulting value once. `$avg` is the arithmetic mean of the same values. Population
+standard deviation divides the squared deviations by the number of values.
+
+```
+320\n356\n55\n150\n$min     -> 55\n$max     -> 356\n$count   -> 4\n$median  -> 235\n$stdev   -> 123.1064072\n          -> 881
+```
 
 `$prev` searches upward across blank lines and includes a displayed group total.
 It has no value before the first successful result. `$avg` uses successful

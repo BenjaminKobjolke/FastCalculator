@@ -9,16 +9,18 @@ from __future__ import annotations
 
 import ast
 import re
+from dataclasses import replace
 from collections.abc import Mapping, Sequence
 from typing import NamedTuple
 
 from engine import EvalResult, evaluate
 from engine.currency import CURRENCY_UNAVAILABLE, currency_scope
 from engine.errors import IncompatibleUnitsError
-from engine.inline import scope_key
+from engine.inline import STATISTIC_VARS, scope_key
 from engine.numbers import grouping_separator, strip_grouping
 from engine.preprocess import has_inline_var, starts_with_binary_op
 from engine.units import Quantity, apply_binop, dimensionless
+from gui.group_statistics import GroupStatistics
 
 
 class Style(NamedTuple):
@@ -39,7 +41,6 @@ _THOUSANDS_RE = re.compile(r"(?<=\d)(?=(?:\d{3})+$)")
 
 _SUM_KEY = scope_key("sum")
 _PREV_KEY = scope_key("prev")
-_AVG_KEY = scope_key("avg")
 
 # A group needs at least this many contributing lines before its total is worth
 # showing — otherwise a lone line would just echo itself one row down.
@@ -72,6 +73,7 @@ def evaluate_document(text: str, rates: Mapping[str, float] | None = None) -> li
     contributing = 0
     labels: set[str] = set()
     previous: Quantity | None = None
+    stats = GroupStatistics()
     for line in text.split("\n"):
         if not line.strip():
             result = _group_total_result(group_total, contributing, labels)
@@ -79,23 +81,32 @@ def evaluate_document(text: str, rates: Mapping[str, float] | None = None) -> li
             if result.success and result.quantity is not None:
                 previous = result.quantity
             group_total, contributing, labels = dimensionless(0.0), 0, set()
+            stats = GroupStatistics()
             continue
         scope[_SUM_KEY] = group_total
         if previous is None:
             scope.pop(_PREV_KEY, None)
         else:
             scope[_PREV_KEY] = previous
-        if contributing:
-            scope[_AVG_KEY] = apply_binop(ast.Div, group_total, dimensionless(contributing))
-        else:
-            scope.pop(_AVG_KEY, None)
+        for name in STATISTIC_VARS:
+            scope.pop(scope_key(name), None)
+            value = stats.get(name)
+            if value is not None:
+                scope[scope_key(name)] = value
         result = evaluate(line, scope)
+        # `$count` is a plain number: it counts lines, not the labelled unit.
+        labelled = result.statistic not in (None, "count")
+        if result.success and labelled and result.kind is None and stats.common_label:
+            result = replace(result, unit=stats.common_label)
         results.append(result)
         if result.success and result.quantity is not None:
             previous = result.quantity
+            if result.summary:
+                continue
             contributing += 1
             if result.kind is None and result.unit is not None:
                 labels.add(result.unit)
+            stats.add(result.quantity, result.unit if result.kind is None else None)
             if result.continued:
                 group_total = result.quantity
             else:

@@ -34,11 +34,13 @@ natural-language operators in **English and German**.
   German phrase is used. Unit-aware: `5 km == 5000 m` → `true`. A single `=`
   stays assignment. See [docs/comparisons.md](docs/comparisons.md).
 - **Inline `$`-variables** — `$sum` totals the current group, `$prev` reuses
-  the nearest previous result, and `$avg` averages the current group:
+  the nearest previous result, and `$avg`, `$min`, `$max`, `$count`, `$median`,
+  and `$stdev` summarize the current group:
   ```
   Angebot: 2000
   Rabatt: $sum - 5%   -> 1900
   ```
+  Statistic rows leave the total unchanged. `$stdev` is population standard deviation.
   Type `$` to autocomplete. See [docs/inline-variables.md](docs/inline-variables.md).
 - **Mass and currency conversions** — convert `5 lb in kg` or `100 usd in eur`.
   Currency downloads from the ECB are off by default; `/currency-rates on`

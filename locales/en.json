@@ -11,7 +11,7 @@
     },
     "variables": {
       "heading": "Variables",
-      "body": "Assign once and reuse below:\n\n```\nprice = 20\nprice minus 5 mal 2   -> 10\n```\n\nInline variables: `$sum` totals the current group, `$prev` gives the nearest earlier result (even across blank lines), and `$avg` averages values in the current group.\n\n```\n10\n20\n$avg       -> 15\n$prev + 5  -> 20\n```\n\nType `$` to autocomplete. Currency amounts use suffixes such as `20 usd` or `50 €`; rates are off by default. Use `/currency-rates on` to fetch daily ECB rates, cached for offline use. See Currency in the project documentation for details."
+      "body": "Assign once and reuse below:\n\n```\nprice = 20\nprice minus 5 mal 2   -> 10\n```\n\nInline variables: `$sum` totals the current group, `$prev` gives the nearest earlier result (even across blank lines), and `$avg` averages values in the current group. `$min`/`$max` show the smallest/largest value, `$count` counts contributing lines, `$median` shows the median, and `$stdev` shows population standard deviation (zero for one value). Statistic lines do not change the total.\n\n```\n10\n20\n$avg       -> 15\n$prev + 5  -> 20\n```\n\nType `$` to autocomplete. Currency amounts use suffixes such as `20 usd` or `50 €`; rates are off by default. Use `/currency-rates on` to fetch daily ECB rates, cached for offline use. See Currency in the project documentation for details."
     },
     "running": {
       "heading": "Running (pace, time, distance)",

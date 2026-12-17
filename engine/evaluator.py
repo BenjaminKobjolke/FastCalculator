@@ -26,7 +26,7 @@ from .errors import (
     UnsafeExpressionError,
 )
 from .functions import CONSTANTS, FUNCTIONS
-from .inline import scope_key
+from .inline import STATISTIC_VARS, scope_key
 from .preprocess import (
     _LEADING_OP_RE,
     normalize,
@@ -89,6 +89,15 @@ def evaluate(line: str, scope: Scope) -> EvalResult:
         known = {*scope, *CONSTANTS, *FUNCTIONS, *UNITS, "_pct", "_time", "_to"}
         stripped_expr = strip_unknown_words(expr, known)
         tree = ast.parse(stripped_expr.expr, mode="eval")
+        inline_names = {node.id for node in ast.walk(tree) if isinstance(node, ast.Name)}
+        statistic_names = {scope_key(item): item for item in STATISTIC_VARS}
+        used_statistics = inline_names.intersection(statistic_names)
+        summary = bool(used_statistics)
+        direct_statistic = (
+            next(iter(used_statistics))
+            if len(used_statistics) == 1 and isinstance(tree.body, ast.Name)
+            else None
+        )
         if isinstance(tree.body, ast.Compare):
             if name is not None:
                 raise UnsafeExpressionError("cannot assign a comparison")
@@ -105,6 +114,8 @@ def evaluate(line: str, scope: Scope) -> EvalResult:
                 format_radix(int(value.mag), radix),
                 name,
                 continued=continued,
+                summary=summary,
+                statistic=statistic_names.get(direct_statistic) if direct_statistic else None,
             )
 
         if name is not None:
@@ -114,6 +125,8 @@ def evaluate(line: str, scope: Scope) -> EvalResult:
             assigned_name=name,
             continued=continued,
             unit_label=_unit_label(stripped_expr.dropped),
+            summary=summary,
+            statistic=statistic_names.get(direct_statistic) if direct_statistic else None,
         )
     except EmptyLineError:
         return EvalResult.fail("empty")

@@ -113,6 +113,15 @@ be used inside any expression.
 | `$sum` | Total of the results above, within the current group. |
 | `$prev` | The nearest earlier line with a value, including a shown group total; blank lines do not reset it. |
 | `$avg` | The average of the contributing values in the current group, preserving compatible units. |
+| `$min` / `$max` | Smallest / largest contributing value. |
+| `$count` | Number of contributing lines. |
+| `$median` | Median contributing value. |
+| `$stdev` | Population standard deviation; zero for one value. |
+
+Statistic rows do not change the group total or contribute to later statistics. Empty
+groups have no statistics; incompatible dimensions preserve `$count` but make value
+statistics undefined until a blank line resets the group. `$avg` is the arithmetic
+mean of contributing line results, including continuation results.
 
 A **group** is a contiguous block of lines; a **blank line starts a new group**,
 so `$sum` totals only from the last blank line down to the line above it.
