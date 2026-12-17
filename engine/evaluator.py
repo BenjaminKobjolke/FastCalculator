@@ -12,8 +12,9 @@ from dataclasses import replace
 from datetime import date
 
 from .comparison import compare
-from .category_references import CategoryReference, parse_category_references
-from .dates import CalendarOffset
+from .category_references import parse_category_references
+from .dates import CALENDAR_UNIT_ALIASES, CalendarOffset, RELATIVE_DATE_NAMES
+from .date_preprocess import restore_date_tokens
 from .errors import EmptyLineError, EngineError, UnsafeExpressionError
 from .functions import CONSTANTS, FUNCTIONS
 from .inline import STATISTIC_VARS, scope_key
@@ -66,7 +67,8 @@ def evaluate(
             )
             eval_scope[key] = quantity
             raw_expr = raw_expr[:ref.start] + key + raw_expr[ref.end:]
-        expr = normalize(raw_expr)
+        date_tokens: dict[str, str] = {}
+        expr = normalize(raw_expr, date_tokens=date_tokens)
         # A line starting with a binary operator continues from the running
         # total: "- 4000" -> "$sum - 4000". Only in document context, where the
         # sum key is injected into scope; a bare engine call keeps unary math.
@@ -80,8 +82,10 @@ def evaluate(
         # "$sum - 35%" — adding either back would count the total twice.
         continued = in_document and sum_key in expr
         known = {*eval_scope, *CONSTANTS, *FUNCTIONS, *UNITS, "_pct", "_time", "_to"}
+        known.update(date_tokens)
         stripped_expr = strip_unknown_words(expr, known)
-        tree = ast.parse(stripped_expr.expr, mode="eval")
+        expression = restore_date_tokens(stripped_expr.expr, date_tokens)
+        tree = ast.parse(expression, mode="eval")
         referenced_names = _referenced_scope_names(tree, eval_scope)
         inline_names = {node.id for node in ast.walk(tree) if isinstance(node, ast.Name)}
         statistic_names = {scope_key(item): item for item in STATISTIC_VARS}
@@ -95,7 +99,9 @@ def evaluate(
         if isinstance(tree.body, ast.Compare):
             if name is not None:
                 raise UnsafeExpressionError("cannot assign a comparison")
-            return _eval_compare(tree.body, eval_scope, uses_german_comparison(stripped))
+            return _eval_compare(
+                tree.body, eval_scope, uses_german_comparison(stripped), today
+            )
         value = eval_node(tree.body, eval_scope, today)
 
         if isinstance(value, date):
@@ -105,6 +111,7 @@ def evaluate(
                 success=True,
                 assigned_name=name,
                 calendar_date=value,
+                contributes_to_total=False,
                 referenced_names=referenced_names,
             )
         if isinstance(value, CalendarOffset):
@@ -114,6 +121,7 @@ def evaluate(
                 success=True,
                 assigned_name=name,
                 calendar_offset=value,
+                contributes_to_total=False,
                 referenced_names=referenced_names,
             )
 
@@ -214,10 +222,17 @@ def _reserved_unit_names() -> set[str]:
     """Return every unit identifier and accepted surface alias."""
     from .unit_words import UNIT_ALIASES
 
-    return {*UNITS, *(word for word in UNIT_ALIASES if word.isidentifier())}
+    return {
+        *UNITS,
+        *(word for word in UNIT_ALIASES if word.isidentifier()),
+        *RELATIVE_DATE_NAMES,
+        *CALENDAR_UNIT_ALIASES,
+    }
 
 
-def _eval_compare(node: ast.Compare, scope: Scope, german: bool) -> EvalResult:
+def _eval_compare(
+    node: ast.Compare, scope: Scope, german: bool, today: date | None = None
+) -> EvalResult:
     """A top-level comparison ("a == b") -> localized true/false result.
 
     Only handled here, never in `eval_node`, so a Compare nested inside
@@ -225,8 +240,10 @@ def _eval_compare(node: ast.Compare, scope: Scope, german: bool) -> EvalResult:
     """
     if len(node.ops) != 1:
         raise UnsafeExpressionError("chained comparisons are not supported")
-    left = eval_node(node.left, scope)
-    right = eval_node(node.comparators[0], scope)
+    left = eval_node(node.left, scope, today)
+    right = eval_node(node.comparators[0], scope, today)
+    if not isinstance(left, Quantity) or not isinstance(right, Quantity):
+        raise UnsafeExpressionError("date comparisons are not supported")
     truth = compare(type(node.ops[0]), left, right)
     true_text, false_text = BOOL_TEXT["de" if german else "en"]
     return EvalResult.from_bool(truth, true_text if truth else false_text)

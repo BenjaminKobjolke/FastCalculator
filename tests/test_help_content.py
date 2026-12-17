@@ -93,3 +93,24 @@ def test_result_bars_help_documents_example_toggle_and_overflow_in_both_language
         assert "amber" in german.lower()
     finally:
         i18n.set_language("en")
+
+
+def test_date_help_documents_input_clock_and_month_end_policy_in_both_languages() -> None:
+    try:
+        i18n.set_language("en")
+        english = build_help_markdown()
+        assert "## Dates" in english
+        assert "today + 75 days" in english
+        assert "trip = @2027-07-12" in english
+        assert "local date" in english
+        assert "last day of the destination month" in english
+
+        i18n.set_language("de")
+        german = build_help_markdown()
+        assert "## Daten" in german
+        assert "heute + 75 Tage" in german
+        assert "trip = @2027-07-12" in german
+        assert "lokale Datum" in german
+        assert "letzten Tag des Zielmonats" in german
+    finally:
+        i18n.set_language("en")

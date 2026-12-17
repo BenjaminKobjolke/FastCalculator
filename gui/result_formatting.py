@@ -7,6 +7,8 @@ from collections.abc import Sequence
 from typing import NamedTuple
 
 from engine import EvalResult
+from engine.units import CALENDAR_DAY
+from gui.date_formatting import format_calendar_days, format_calendar_offset, format_date
 from engine.inline import scope_key
 from engine.inline_usage import uses_inline_var
 from engine.numbers import expand_magnitudes, grouping_separator, strip_grouping
@@ -44,6 +46,8 @@ def inherited_styles(
     previous: Style | None = None
     for index, line in enumerate(lines):
         input_style = _input_decimal_style(line)
+        if "@" in line:
+            input_style = _PLAIN_STYLE
         blank = not line.strip()
         total_readout = uses_inline_var(line, "total")
         result = results[index] if results is not None and index < len(results) else None
@@ -145,8 +149,16 @@ def format_result(
     max_decimals: int | None = None,
 ) -> str:
     """Render a result; percent output mirrors its separator, not decimal places."""
-    if not result.success or result.value is None:
+    if not result.success:
         return ""
+    if result.calendar_date is not None:
+        return format_date(result.calendar_date)
+    if result.calendar_offset is not None:
+        return format_calendar_offset(result.calendar_offset)
+    if result.value is None:
+        return ""
+    if result.quantity is not None and result.quantity.dim == CALENDAR_DAY:
+        return format_calendar_days(result.value)
     if result.kind == "bool":
         return result.text or ""
     if result.kind == "radix":

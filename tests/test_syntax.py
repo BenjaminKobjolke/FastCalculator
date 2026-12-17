@@ -168,3 +168,26 @@ def test_new_canonical_length_units_are_recognized_names() -> None:
         ("1", "number"), ("ft", "function"), ("+", "operator"),
         ("1", "number"), ("mm", "function"),
     ]
+
+
+def test_marked_iso_and_german_dates_are_single_number_tokens() -> None:
+    assert _cats("@2027-03-01") == [("@2027-03-01", "number")]
+    assert _cats("@01.03.2027") == [("@01.03.2027", "number")]
+
+
+def test_relative_date_words_and_calendar_units_are_recognized_names() -> None:
+    assert _cats("today + 2 weeks + 1 month") == [
+        ("today", "function"),
+        ("+", "operator"),
+        ("2", "number"),
+        ("weeks", "function"),
+        ("+", "operator"),
+        ("1", "number"),
+        ("month", "function"),
+    ]
+    assert _cats("heute + 3 Tagen") == [
+        ("heute", "function"),
+        ("+", "operator"),
+        ("3", "number"),
+        ("Tagen", "function"),
+    ]

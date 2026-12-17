@@ -59,20 +59,31 @@ def eval_node(node: ast.AST, scope: Scope, today: date | None = None) -> Value:
         left = eval_node(node.left, scope, today)
         right = eval_node(node.right, scope, today)
         op = type(node.op)
-        if isinstance(left, date) and op in (ast.Add, ast.Sub):
+        if op in (ast.Add, ast.Sub) and isinstance(left, date):
             offset = _as_day_shift(right)
             if offset is not None:
                 result = shift_date(left, offset if op is ast.Add else -offset)
                 if result is None:
                     raise ValueError("date out of range")
                 return result
+        if op is ast.Add and isinstance(right, date):
+            offset = _as_day_shift(left)
+            if offset is not None:
+                result = shift_date(right, offset)
+                if result is None:
+                    raise ValueError("date out of range")
+                return result
         if isinstance(left, date) and isinstance(right, date) and op is ast.Sub:
             return Quantity(float((left - right).days), CALENDAR_DAY, UNITS["day"])
-        if isinstance(left, CalendarOffset) and isinstance(right, CalendarOffset):
+        if isinstance(left, CalendarOffset) or isinstance(right, CalendarOffset):
+            left_offset = _as_day_shift(left)
+            right_offset = _as_day_shift(right)
+            if left_offset is None or right_offset is None:
+                raise ValueError("unsupported date operation")
             if op is ast.Add:
-                return left + right
+                return left_offset + right_offset
             if op is ast.Sub:
-                return left - right
+                return left_offset - right_offset
         if isinstance(left, Quantity) and isinstance(right, Quantity):
             return apply_binop(op, left, right)
         raise ValueError("unsupported date operation")
@@ -135,29 +146,31 @@ def _eval_call(node: ast.Call, scope: Scope, today: date | None = None) -> Value
     if name == "_date":
         if len(node.args) != 3:
             raise UnsafeExpressionError("date takes three fields")
-        fields = [_number_arg(arg, scope) for arg in node.args]
+        fields = [_number_arg(arg, scope, today) for arg in node.args]
         if any(v != int(v) for v in fields):
             raise ValueError("date fields must be whole numbers")
         return date(*(int(v) for v in fields))
     if name == "_relative":
         if len(node.args) != 1 or today is None:
             raise UnsafeExpressionError("relative date requires a supplied date")
-        return today + timedelta(days=int(_number_arg(node.args[0], scope)))
+        return today + timedelta(days=int(_number_arg(node.args[0], scope, today)))
+    if name == "_invalid_date":
+        raise ValueError("invalid marked date")
     if name in {"_calendar_day", "_calendar_month"}:
         if len(node.args) != 2:
             raise UnsafeExpressionError("calendar offset takes two values")
-        amount, scale = (_number_arg(arg, scope) for arg in node.args)
+        amount, scale = (_number_arg(arg, scope, today) for arg in node.args)
         factory = day_offset if name == "_calendar_day" else month_offset
         return factory(amount, int(scale))
 
     if name == "_pct":
         if len(node.args) != 1:
             raise UnsafeExpressionError("percent takes one value")
-        return Quantity(_number_arg(node.args[0], scope) / 100.0, DIMLESS, percent=True)
+        return Quantity(_number_arg(node.args[0], scope, today) / 100.0, DIMLESS, percent=True)
     if name == "_time":
         if len(node.args) != 1:
             raise UnsafeExpressionError("time takes one value")
-        return Quantity(_number_arg(node.args[0], scope), TIME)
+        return Quantity(_number_arg(node.args[0], scope, today), TIME)
     if name == "_to":
         if len(node.args) != 2:
             raise UnsafeExpressionError("conversion takes two values")
@@ -170,10 +183,16 @@ def _eval_call(node: ast.Call, scope: Scope, today: date | None = None) -> Value
     func = FUNCTIONS.get(name)
     if func is None:
         raise UnknownFunctionError(f"unknown function: {name}")
-    args = [require_number(eval_node(arg, scope, today)) for arg in node.args]
+    values = [eval_node(arg, scope, today) for arg in node.args]
+    if any(not isinstance(value, Quantity) for value in values):
+        raise UnsafeExpressionError("functions require plain numbers")
+    args = [require_number(value) for value in values]
     return dimensionless(func(*args))
 
 
-def _number_arg(node: ast.AST, scope: Scope) -> float:
+def _number_arg(node: ast.AST, scope: Scope, today: date | None = None) -> float:
     """Evaluate an argument that must be a plain number (percent/time literal)."""
-    return require_number(eval_node(node, scope))
+    value = eval_node(node, scope, today)
+    if not isinstance(value, Quantity):
+        raise UnsafeExpressionError("functions require plain numbers")
+    return require_number(value)

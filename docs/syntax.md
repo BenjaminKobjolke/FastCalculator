@@ -16,6 +16,15 @@ on the right. A line can be bare math, or math wrapped in words — both compute
   while the rate can choose the separator: `15.5% of 200` → `31`,
   `15.5% of 200.00` → `31.00`, and `15,625% of 200` → `31,25`.
 
+## Dates and calendar units
+
+Mark typed dates with `@` so they stay distinct from subtraction and decimal
+syntax: use ISO `@2027-03-01` or German `@01.03.2027`. A bare `2027-03-01`
+keeps its existing arithmetic meaning. Relative words include `today`,
+`tomorrow`, `yesterday` and German `heute`, `morgen`, `gestern`; calendar units
+include days, weeks, months and years in both languages. For date arithmetic,
+month-end clamping and the local-date refresh, see [dates.md](dates.md).
+
 ## Thousands, millions and billions
 
 A scale suffix directly after a number multiplies it before the other input rules run. A space is optional.

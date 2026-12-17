@@ -53,6 +53,16 @@ class EvalResult:
     calendar_date: date | None = None
     calendar_offset: CalendarOffset | None = None
 
+    @property
+    def displayable(self) -> bool:
+        """Whether a successful result has content the UI can present."""
+        return self.success and (
+            self.value is not None
+            or self.text is not None
+            or self.calendar_date is not None
+            or self.calendar_offset is not None
+        )
+
     @classmethod
     def ok(cls, value: float, assigned_name: str | None = None) -> EvalResult:
         return cls(success=True, value=value, assigned_name=assigned_name)

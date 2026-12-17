@@ -37,8 +37,9 @@ import re
 from dataclasses import dataclass
 
 from .currency import CURRENCY_CODES, currency_name, rewrite_currency_amounts
-from .date_preprocess import rewrite_dates
+from .date_preprocess import restore_date_tokens, rewrite_dates
 from .inline import INLINE_VARS, scope_key
+from .line_syntax import split_assignment, strip_label
 from .numbers import expand_magnitudes, strip_grouping
 from .phrases import rewrite_percent_phrases
 from .radix import rewrite_radix_literals
@@ -55,21 +56,12 @@ _WORD_PATTERN = re.compile(
     re.IGNORECASE,
 )
 
-# A leading "Label:" prefix must contain a letter and no earlier colon. A colon
-# after a digit separates a label only when whitespace follows it, preserving
-# compact times such as "50:00" (including after text, as in "10 km / 50:00").
-# The `lambda` guard keeps lambda expressions for the evaluator's security checks.
-_LABEL_RE = re.compile(
-    r"^\s*(?!lambda\b)[^:]*[A-Za-z][^:]*"
-    r"(?:(?<!\d):|(?<=\d):(?=\s))\s*(.+)$"
-)
 # Identifiers, plus currency symbols so "5 €" is dropped/labelled like "5 Watt".
 _IDENT = r"[A-Za-z_]\w*|[€$£¥]"
 _IDENT_RE = re.compile(_IDENT)
 _LAST_IDENT_RE = re.compile(f"(?:{_IDENT})$")
 # A trailing "(netto)" / "(19 % MwSt)": one parenthesized group, not nested.
 _TRAILING_COMMENT_RE = re.compile(r"\(([^()]*)\)\s*$")
-_ASSIGNMENT_RE = re.compile(r"^\s*([A-Za-z_]\w*)\s*=\s*(.+)$")
 _COMMA_DECIMAL_RE = re.compile(r"(?<=\d),(?=\d)")
 # "10 x 10" / "10x10" -> multiply. Only between numbers so a standalone `x`
 # stays a variable ("x = 10", "x hoch 2").
@@ -185,24 +177,6 @@ def starts_with_binary_op(line: str) -> bool:
     return _LEADING_OP_RE.match(expr) is not None
 
 
-def strip_label(line: str) -> str:
-    """Drop a leading 'Label:' prefix; return the rest ("Price: 5+5" -> "5+5").
-
-    Unchanged when there is no such label, so plain expressions and time-like
-    "12:30" (no letter before the colon) pass through untouched.
-    """
-    return split_label_and_expression(line)[1]
-
-
-def split_label_and_expression(line: str) -> tuple[str | None, str]:
-    """Return a leading label and expression while preserving the old grammar."""
-    match = _LABEL_RE.match(line)
-    if match is None:
-        return None, line
-    prefix = line[: match.start(1)].strip().rstrip(":").strip()
-    return prefix or None, match.group(1)
-
-
 @dataclass(frozen=True)
 class StrippedExpr:
     """Result of `strip_unknown_words`: the cleaned expression plus the words
@@ -260,20 +234,7 @@ def _strip_trailing_comment(expr: str, known: set[str]) -> str:
     return before if before and before[-1] in "0123456789.)" else expr
 
 
-def split_assignment(line: str) -> tuple[str | None, str]:
-    """Return (variable_name, expression). name is None when not an assignment.
-
-    A single '=' with a bare identifier on the left is an assignment. '==' is
-    left untouched (it is not a valid expression here, but that is the walker's
-    concern, not ours).
-    """
-    match = _ASSIGNMENT_RE.match(line)
-    if match and not match.group(2).startswith("="):
-        return match.group(1), match.group(2)
-    return None, line
-
-
-def normalize(expr: str) -> str:
+def normalize(expr: str, *, date_tokens: dict[str, str] | None = None) -> str:
     """Rewrite a raw expression into Python-math syntax.
 
     Order matters: conversion is captured before the unit/pace steps can mangle
@@ -285,7 +246,8 @@ def normalize(expr: str) -> str:
     otherwise destroy the ",89" of "34.234,89", and before `';' -> ','`, or
     "min(1;234;567)" would look like a grouped English number.
     """
-    expr = rewrite_dates(expr)
+    protected: dict[str, str] = {} if date_tokens is None else date_tokens
+    expr = rewrite_dates(expr, protected)
     expr = _DOLLAR_RE.sub(lambda m: scope_key(m.group(1).lower()), expr)
     expr = rewrite_radix_literals(expr)
     expr = expand_magnitudes(strip_grouping(expr))
@@ -303,4 +265,5 @@ def normalize(expr: str) -> str:
     expr = _UNIT_RE.sub(_unit_repl, expr)
     expr = _WORD_PATTERN.sub(lambda m: _WORD_LOOKUP[m.group(0).lower()], expr)
     expr = expr.replace("^", "**")
-    return _MULTISPACE_RE.sub(" ", expr).strip()
+    expr = _MULTISPACE_RE.sub(" ", expr).strip()
+    return restore_date_tokens(expr, protected) if date_tokens is None else expr

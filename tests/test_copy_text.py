@@ -2,8 +2,10 @@
 
 from __future__ import annotations
 
+from datetime import date
+
 from engine import EvalResult
-from gui.commands import build_copy_text, last_result_text
+from gui.commands import build_copy_text, last_result_text, result_command_text
 from gui.document_evaluator import evaluate_document
 from gui.result_formatting import Style
 
@@ -89,3 +91,39 @@ def test_percent_rate_copy_uses_amount_precision_and_rate_separator() -> None:
         "15,625% of 200 = 31,25\n15.5% of 200.00 = 31.00"
     )
     assert last_result_text(lines, results) == "31.00"
+
+
+def test_date_results_are_copyable_even_without_numeric_values() -> None:
+    lines = ["@2027-03-01", "today"]
+    results = evaluate_document("\n".join(lines), today=date(2026, 12, 17))
+
+    assert build_copy_text(lines, results) == (
+        "@2027-03-01 = Mon, 2027-03-01\ntoday = Thu, 2026-12-17"
+    )
+    assert last_result_text(lines, results) == "Thu, 2026-12-17"
+
+
+def test_copy_text_keeps_zero_and_false_but_skips_failure_and_blank() -> None:
+    lines = ["0", "1 == 2", "bad", ""]
+    results = [
+        EvalResult.ok(0),
+        EvalResult.from_bool(False, "false"),
+        EvalResult.fail("bad"),
+        EvalResult.fail("blank"),
+    ]
+
+    assert build_copy_text(lines, results) == "0 = 0\n1 == 2 = false"
+    assert last_result_text(lines, results) == "false"
+
+
+def test_result_command_text_selects_the_text_for_each_command() -> None:
+    lines = ["10/3", "@2027-03-01"]
+    results = evaluate_document("\n".join(lines), today=date(2026, 12, 17))
+
+    assert result_command_text("/copy", lines, results, 2) == (
+        "10/3 = 3.33\n@2027-03-01 = Mon, 2027-03-01"
+    )
+    assert result_command_text("/copy-last", lines, results, 2) == "Mon, 2027-03-01"
+    assert result_command_text("/paste-last-result", lines, results, 2) == "@2027-03-01"
+    assert result_command_text("/paste-last-result", lines[:1], results[:1], 2) == "3.33"
+    assert result_command_text("/paste-last-result", [], [], 2) == ""

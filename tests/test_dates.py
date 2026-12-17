@@ -15,7 +15,7 @@ from engine.dates import (
     month_offset,
     shift_date,
 )
-from engine import evaluate
+from engine import Scope, evaluate
 from engine.units import (
     CALENDAR_DAY,
     UNITS,
@@ -173,3 +173,94 @@ def test_date_shifts_by_whole_day_quantities(expression: str, expected: date) ->
 )
 def test_invalid_date_shifts_fail_without_raising(expression: str, error: str) -> None:
     assert evaluate(expression, {}).error == error
+
+
+@pytest.mark.parametrize(
+    ("expression", "expected"),
+    [
+        ("today + 1 month", date(2027, 1, 17)),
+        ("today + 1 year", date(2027, 12, 17)),
+        ("today + (1 month + 2 days)", date(2027, 1, 19)),
+        ("(1 month + 2 days) + today", date(2027, 1, 19)),
+        ("@2027-01-31 + 1 month", date(2027, 2, 28)),
+        ("@2028-02-29 + 1 year", date(2029, 2, 28)),
+    ],
+)
+def test_date_offsets_evaluate_in_both_operand_orders(
+    expression: str, expected: date
+) -> None:
+    result = evaluate(expression, {}, today=date(2026, 12, 17))
+
+    assert result.success, result.error
+    assert result.calendar_date == expected
+
+
+def test_marked_date_evaluates_without_a_clock() -> None:
+    result = evaluate("@2027-03-01", {})
+
+    assert result.success
+    assert result.calendar_date == date(2027, 3, 1)
+    assert result.value is None and result.quantity is None
+    assert result.displayable and not result.contributes_to_total
+
+
+@pytest.mark.parametrize("expression", ["1.5 month", "1,5 month", "0.25 years"])
+def test_fractional_month_and_year_offsets_are_rejected(expression: str) -> None:
+    assert not evaluate(expression, {}).success
+
+
+def test_relative_date_requires_a_supplied_clock() -> None:
+    result = evaluate("today", {})
+
+    assert not result.success
+    assert result.error == "relative date requires a supplied date"
+
+
+def test_date_assignment_can_be_reused_with_relative_date() -> None:
+    scope: Scope = {}
+
+    trip = evaluate("trip = @2027-07-12", scope)
+    countdown = evaluate("trip - today", scope, today=date(2026, 12, 17))
+
+    assert trip.success and trip.calendar_date == date(2027, 7, 12)
+    assert countdown.success, countdown.error
+    assert countdown.value == 207
+    assert countdown.kind == "calendar-days"
+
+
+@pytest.mark.parametrize("expression", ["@2027-01-01 < today", "today == today"])
+def test_date_comparisons_are_rejected(expression: str) -> None:
+    result = evaluate(expression, {}, today=date(2026, 12, 17))
+
+    assert not result.success
+
+
+def test_calendar_offsets_can_be_assigned_and_reused() -> None:
+    scope: Scope = {}
+
+    offset_result = evaluate("vacation = 1 month + 2 days", scope)
+    date_result = evaluate("@2027-01-31 + vacation", scope)
+
+    assert offset_result.success
+    assert offset_result.calendar_offset == CalendarOffset(months=1, days=2)
+    assert offset_result.value is None and offset_result.quantity is None
+    assert offset_result.displayable and not offset_result.contributes_to_total
+    assert date_result.success, date_result.error
+    assert date_result.calendar_date == date(2027, 3, 2)
+
+
+@pytest.mark.parametrize(
+    "name",
+    [
+        "today", "tomorrow", "yesterday", "heute", "morgen", "gestern",
+        "month", "months", "year", "years", "Monat", "Monate", "Jahr", "Jahre",
+        "Monaten", "Jahren",
+    ],
+)
+def test_date_words_and_calendar_offsets_are_reserved_for_assignments(name: str) -> None:
+    scope: Scope = {}
+
+    result = evaluate(f"{name} = 5", scope)
+
+    assert not result.success
+    assert name not in scope

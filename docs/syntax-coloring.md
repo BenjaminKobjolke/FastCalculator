@@ -11,9 +11,9 @@ categories always match what the evaluator understands.
 
 | Category   | Matches                                                        | Default (Dracula) |
 |------------|----------------------------------------------------------------|-------------------|
-| `number`   | numbers incl. `,`/`.` decimals, `%`, and magnitude suffixes (`19%`, `100,00`, `500k`, `1 million`) | `#bd93f9`      |
+| `number`   | numbers incl. `,`/`.` decimals, `%`, magnitude suffixes, and marked dates (`19%`, `100,00`, `500k`, `@2027-03-01`, `@01.03.2027`) | `#bd93f9`      |
 | `operator` | symbols (`+ - * / ^ % =`) and word operators (`mal`, `divided by`) | `#ff79c6`     |
-| `function` | function and constant names (`sqrt`, `min`, `pi`, `e`)         | `#8be9fd`         |
+| `function` | function, constant, relative date and calendar-unit names (`sqrt`, `pi`, `today`, `Wochen`) | `#8be9fd` |
 | `variable` | any other identifier (assignment names and references)         | `#50fa7b`         |
 | `inline`   | inline `$`-variables (`$sum`)                                   | `#ffb86c`         |
 
@@ -57,8 +57,8 @@ Colors and the on/off flag persist via `QSettings` keys `window/syntax_number`,
 
 - `gui/syntax.py` — Qt-free tokenizer. `tokenize()` returns `(start, length,
   category)` spans; `CATEGORIES` is the canonical category list. Reuses the engine
-  maps `WORD_OPERATORS` (`engine/words.py`), `FUNCTIONS`, `CONSTANTS`
-  (`engine/functions.py`) as the source of truth.
+  maps `WORD_OPERATORS` (`engine/words.py`), function/constants
+  (`engine/functions.py`), and date names (`engine/dates.py`) as sources of truth.
 - `gui/highlighter.py` — `MathHighlighter(QSyntaxHighlighter)`: owns the
   category→hex palette and on/off flag, loads settings via
   `MathHighlighter.restore()`, and paints in `highlightBlock()`.

@@ -45,6 +45,12 @@ $avg       -> 15
 $prev + 5  -> 20
 ```
 
+`$prev` can also hold a calendar date. For example, after
+`trip = @2027-07-12`, `trip - today` gives the number of calendar days until the
+trip, and `$prev + 2 days` shifts that date. Dates and month offsets do not
+contribute to group totals or statistics; day-count quantities do. See
+[dates.md](dates.md) for the date arithmetic and month-end rules.
+
 Derived rows can sit between the items and their automatic total without changing
 that total. The average does not count as another week, and a check based on the
 previous result remains available to the following line:

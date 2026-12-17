@@ -71,6 +71,9 @@ natural-language operators in **English and German**.
   carry their unit, so pace, finish time and speed just work:
   `50:00 / 10 km` = `5:00 /km`, `10 km / 50:00` = `12 km/h`, `10 km in mi` =
   `6.214 mi`. See [docs/running.md](docs/running.md).
+- **Calendar dates** — type `today + 75 days`, `today + 2 weeks`, or
+  `trip = @2027-07-12` and `trip - today`. English and German words work; typed
+  dates start with `@`. See [docs/dates.md](docs/dates.md).
 - **Word operators (English + German)** — see table below.
 - **Functions & constants** — sqrt, trig, logs, rounding, min/max, `pi`, `e`.
 - **Syntax coloring** — numbers, operators, functions, variables, and inline
@@ -81,8 +84,8 @@ natural-language operators in **English and German**.
 - **Window remembers size + position** across launches; if the saved spot is off
   every screen (monitor unplugged / resolution change), it re-centers on the
   primary screen instead of opening off-view.
-- **Built-in help** — `/help` opens a localized help window (English/German, from
-  the system locale) that stays open beside the notepad. See
+- **Built-in help** — `/help` opens a localized help window (basics, commands,
+  variables, running and dates in English/German) that stays open beside the notepad. See
   [docs/help.md](docs/help.md).
 - **Safe by construction** — expressions are parsed with Python's `ast` and
   walked against a strict node whitelist. No `eval`/`exec`, no attribute access,

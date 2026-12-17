@@ -6,7 +6,7 @@ import pytest
 
 from engine import evaluate
 from gui.commands import build_copy_text
-from gui.document_evaluator import evaluate_document
+from gui.document_evaluator import evaluate_document, pane_texts
 
 
 def test_iso_shaped_bare_input_remains_subtraction() -> None:
@@ -46,3 +46,13 @@ def test_numeric_document_totals_and_copy_eligibility_are_preserved() -> None:
 
     assert results[-1].value == 30
     assert build_copy_text(lines, results) == "10 = 10\n20 = 20"
+
+
+def test_document_scope_accepts_dates_without_breaking_numeric_rendering() -> None:
+    lines = ["trip = @2027-07-12", "trip - @2027-07-01"]
+    results = evaluate_document("\n".join(lines))
+
+    assert results[0].success
+    assert results[1].success
+    assert results[1].value == 11
+    assert len(pane_texts(lines, results, currency_hint="currency")) == 2

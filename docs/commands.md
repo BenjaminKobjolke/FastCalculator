@@ -15,7 +15,7 @@ they are not math and produce no result value.
 | Click a result | Copy that row's displayed value, including a blank-line group total; a brief hint confirms it. |
 | `/currency-rates <on\|off>` | Enable or disable daily exchange-rate downloads; no argument toggles. Persists. |
 | `/paste-last-result` | Insert the last result at the cursor position (a group total included). |
-| `/help`      | Open a localized help window (basics, commands, variables). See [help.md](help.md). |
+| `/help`      | Open a localized help window (basics, commands, variables, running and dates). See [help.md](help.md). |
 | `/info`      | Show app version and website.                             |
 | `/release-notes` | Open a window with localized release notes, newest version first. |
 | `/exit`      | Close the calculator (quit the app).                      |
@@ -65,9 +65,9 @@ understands:
 
 | Category   | Matches                                                              |
 |------------|---------------------------------------------------------------------|
-| `number`   | numbers incl. `,`/`.` decimals and trailing `%` (`19%`, `100,00`)   |
+| `number`   | numbers incl. `,`/`.` decimals, trailing `%`, and marked dates (`19%`, `100,00`, `@2027-03-01`) |
 | `operator` | symbols (`+ - * / ^ % =`) and word operators (`mal`, `divided by`)  |
-| `function` | function and constant names (`sqrt`, `min`, `pi`, `e`)              |
+| `function` | function, constant, date-word and calendar-unit names (`sqrt`, `pi`, `today`, `Tage`) |
 | `variable` | any other identifier (assignment names and references)             |
 | `inline`   | inline `$`-variables (`$sum`, `$prev`, `$avg`, `$total`)               |
 

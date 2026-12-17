@@ -3,7 +3,7 @@
 Public API:
     evaluate(line, scope) -> EvalResult
     EvalResult
-    Scope  (type alias: dict[str, Quantity])
+    Scope  (type alias: dict[str, Quantity | date | CalendarOffset])
 """
 
 from __future__ import annotations

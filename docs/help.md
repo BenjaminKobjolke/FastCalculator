@@ -1,7 +1,8 @@
 # Help window
 
 `/help` opens an in-app help window covering **basics**, **commands**,
-**variables**, and **running** (pace/time/distance — see [running.md](running.md)).
+**variables**, **running** (pace/time/distance — see [running.md](running.md)),
+and **dates** (see [dates.md](dates.md)).
 Run it like any slash command — type `/help` anywhere in a line and press Enter
 (see [commands.md](commands.md)).
 
@@ -55,7 +56,8 @@ JSON translation loader), wired through a small Qt-free wrapper.
    markdown.
 2. If you **add or rename a key**, regenerate the typed key constants:
    `tools\generate_i18n_keys.bat` → rewrites `gui/i18n_keys.py` (the `TK` class).
-   `gui/help_content.py` references `TK.HELP_*`, so a renamed key fails fast.
+  `gui/help_content.py` references `TK.HELP_*`, so a renamed key fails fast.
+  Date examples and policies are described in both shipped languages.
 
 ### Add a language
 

@@ -16,7 +16,15 @@
     "running": {
       "heading": "Running (pace, time, distance)",
       "body": "Distances and times carry their units, so pace, finish time and speed just work.\n\n- Distances: `km`, `mi`, `m`. Times: type `mm:ss` or `h:mm:ss` (`50:00`, `1:23:45`), or `min`/`h`/`s` (`30 min`).\n- Pace = time ÷ distance: `50:00 / 10 km` -> `5:00 /km`.\n- Finish time = pace × distance: `4:30 min/km * 42.195 km` -> `3:09:53`.\n- Speed = distance ÷ time: `10 km / 50:00` -> `12 km/h`.\n- Convert with `in`/`to`: `10 km in mi`, `5:00 /km in min/mi`, `12 km/h in mph`.\n- Add compatible units: `5 mi + 3 km` -> `11.05 km`. Note `km mi m min h s` are reserved names."
+    },
+    "dates": {
+      "heading": "Dates",
+      "body": "Mark a typed date with `@`: use ISO `@2027-03-01` or German `@01.03.2027`. A bare `2027-03-01` remains subtraction.\n\n- Relative dates: `today`, `tomorrow`, `yesterday` (German: `heute`, `morgen`, `gestern`).\n- Add calendar days and weeks: `today + 75 days`, `today + 2 weeks`, or `today + 2 weeks - 5 days`.\n- Shift a typed date or reuse one: `@2027-03-01 - 30 days`, `trip = @2027-07-12`, then `trip - today`.\n- `today` uses the local date captured when the document is evaluated. An open sheet recalculates after the local date changes.\n- Month and year shifts clamp to the last day of the destination month: `@2027-01-31 + 1 month` becomes February 28. Years are twelve months.\n- Dates and month offsets stay out of totals; calendar day counts contribute normally."
     }
+  },
+  "dates": {
+    "weekdays": {"mon": "Mon", "tue": "Tue", "wed": "Wed", "thu": "Thu", "fri": "Fri", "sat": "Sat", "sun": "Sun"},
+    "units": {"day_one": "day", "day_other": "days", "month_one": "month", "month_other": "months"}
   },
   "currency": {
     "disabled_hint": "currency off: /currency-rates on",

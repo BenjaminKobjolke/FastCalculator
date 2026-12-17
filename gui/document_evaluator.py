@@ -9,14 +9,15 @@ from __future__ import annotations
 
 from collections.abc import Mapping, Sequence
 from dataclasses import replace
+from datetime import date
 
-from engine import EvalResult, evaluate
+from engine import EvalResult, Scope, evaluate
 from engine.currency import currency_scope
 from engine.errors import CURRENCY_UNAVAILABLE
 from engine.inline import STATISTIC_VARS, scope_key
 from engine.inline_usage import uses_inline_var
-from engine.preprocess import split_label_and_expression
-from engine.units import PACE, TIME, Quantity, dimensionless
+from engine.line_syntax import split_label_and_expression
+from engine.units import PACE, TIME, dimensionless
 from gui.grand_total import TOTAL_UNIT_CONFLICT, CompletedGroupTotal
 from gui.category_sums import CATEGORY_UNIT_CONFLICT, CategorySums
 from gui.group_statistics import GroupStatistics, add_to_total, group_total_result
@@ -25,20 +26,23 @@ from gui.result_formatting import format_result, inherited_styles
 _SUM_KEY = scope_key("sum")
 _PREV_KEY = scope_key("prev")
 _TOTAL_KEY = scope_key("total")
-def evaluate_document(text: str, rates: Mapping[str, float] | None = None) -> list[EvalResult]:
+def evaluate_document(
+    text: str, rates: Mapping[str, float] | None = None, *, today: date | None = None
+) -> list[EvalResult]:
     """Evaluate lines, excluding derived readouts from group contributions.
 
     Ordinary quantities add to the group total, continuations replace it, and
     statistic or `$prev` expressions only update the previous result unless they
     are also a running-total continuation.
     """
-    scope: dict[str, Quantity] = currency_scope(rates or {})
+    scope: Scope = {}
+    scope.update(currency_scope(rates or {}))
     results: list[EvalResult] = []
     group_total = dimensionless(0.0)
     contributing = 0
     labels: set[str] = set()
     assigns = False
-    previous: Quantity | None = None
+    previous: object | None = None
     completed_total = CompletedGroupTotal()
     stats = GroupStatistics()
     categories = CategorySums()
@@ -80,12 +84,12 @@ def evaluate_document(text: str, rates: Mapping[str, float] | None = None) -> li
             if contributing == 0 and rhs.startswith("-"):
                 sum_value = scope.pop(_SUM_KEY, None)
                 try:
-                    result = evaluate(line, scope, category_lookup=categories.lookup)
+                    result = evaluate(line, scope, category_lookup=categories.lookup, today=today)
                 finally:
                     if sum_value is not None:
                         scope[_SUM_KEY] = sum_value
             else:
-                result = evaluate(line, scope, category_lookup=categories.lookup)
+                result = evaluate(line, scope, category_lookup=categories.lookup, today=today)
         labelled = result.statistic not in (None, "count")
         if result.success and labelled and result.kind is None and stats.common_label:
             result = replace(result, unit=stats.common_label)
@@ -123,6 +127,16 @@ def evaluate_document(text: str, rates: Mapping[str, float] | None = None) -> li
                     group_total = result.quantity
                     continue
                 group_total = add_to_total(group_total, result.quantity)
+        elif result.success and (
+            result.calendar_date is not None or result.calendar_offset is not None
+        ):
+            previous = (
+                result.calendar_date
+                if result.calendar_date is not None
+                else result.calendar_offset
+            )
+            if result.assigned_name:
+                assigns = True
     return results
 
 

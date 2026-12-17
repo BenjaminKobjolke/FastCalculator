@@ -62,6 +62,6 @@ rule never applies inside a comparison.
 - `gui/document_evaluator.py` — `format_result()` returns `result.text` verbatim
   for bool results (no decimal styling).
 - Tests: `tests/test_units.py`, `tests/test_preprocess.py`,
-  `tests/test_evaluator.py` (incl. security rejections),
+  `tests/test_evaluator_comparison.py`, `tests/test_evaluator.py` (security rejections),
   `tests/test_document_evaluator.py`, `tests/test_copy_text.py`,
   `tests/test_syntax.py`.

@@ -1,3 +1,6 @@
+from datetime import date
+
+from engine.dates import CalendarOffset
 from engine.result import EvalResult
 
 
@@ -21,6 +24,15 @@ def test_fail_sets_error_and_no_value() -> None:
     assert r.success is False
     assert r.error == "boom"
     assert r.value is None
+
+
+def test_calendar_results_are_displayable_without_numeric_values() -> None:
+    date_result = EvalResult(success=True, calendar_date=date(2027, 3, 1))
+    offset_result = EvalResult(success=True, calendar_offset=CalendarOffset(months=1))
+
+    assert date_result.displayable
+    assert offset_result.displayable
+    assert not EvalResult.fail("invalid").displayable
 
 
 def test_from_bool_true() -> None:

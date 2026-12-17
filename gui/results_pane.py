@@ -279,7 +279,7 @@ class ResultsPane(QPlainTextEdit):
             return
         result = self._results[block_number]
         text = self.document().findBlockByNumber(block_number).text()
-        if not result.success or result.value is None or not text:
+        if not result.displayable or not text:
             return
         QGuiApplication.clipboard().setText(text)
         QToolTip.showText(

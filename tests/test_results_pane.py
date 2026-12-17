@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from datetime import date
+
 import pytest
 from PySide6.QtCore import QPoint, Qt
 from PySide6.QtTest import QTest
@@ -30,6 +32,26 @@ def test_click_copies_successful_row_and_ignores_blank(qapp) -> None:
     qapp.processEvents()
     assert clipboard.text() == "42"
 
+    pane.close()
+
+
+def test_click_copies_date_row_without_numeric_value_and_skips_failure(qapp) -> None:
+    pane = ResultsPane()
+    pane.resize(240, 100)
+    pane.update_rows(
+        ["Mon, 2027-03-01", ""],
+        [EvalResult(success=True, calendar_date=date(2027, 3, 1)), EvalResult.fail("bad")],
+    )
+    pane.show()
+    qapp.processEvents()
+    row = pane.blockBoundingGeometry(pane.document().firstBlock()).translated(pane.contentOffset())
+    QTest.mouseClick(
+        pane.viewport(), Qt.MouseButton.LeftButton, Qt.KeyboardModifier.NoModifier,
+        QPoint(20, int(row.center().y())),
+    )
+    qapp.processEvents()
+
+    assert qapp.clipboard().text() == "Mon, 2027-03-01"
     pane.close()
 
 

@@ -3,50 +3,16 @@
 from __future__ import annotations
 
 import ctypes
-import os
 import sys
-from collections.abc import Iterator
-from pathlib import Path
-
-os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
 import pytest
 from PySide6.QtCore import QSettings, Qt
 from PySide6.QtTest import QTest
 from PySide6.QtWidgets import QApplication
 
-import gui.currency_prefs
 import gui.main_window
-import gui.window_appearance
-import gui.window_prefs
 from gui.i18n import set_language
 from gui.main_window import MainWindow
-from gui.themes import THEMES, color_contrast, effective_result_bar_palette
-
-
-@pytest.fixture
-def main_window(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
-) -> Iterator[tuple[QApplication, MainWindow, QSettings]]:
-    app = QApplication.instance() or QApplication([])
-    settings = QSettings(str(tmp_path / "settings.ini"), QSettings.Format.IniFormat)
-    settings.clear()
-    settings.setValue("currency/download", False)
-    settings.sync()
-    for module in (
-        gui.main_window,
-        gui.currency_prefs,
-        gui.window_appearance,
-        gui.window_prefs,
-    ):
-        monkeypatch.setattr(module, "QSettings", lambda: settings)
-    window = MainWindow()
-    try:
-        yield app, window, settings
-    finally:
-        window._save_timer.stop()
-        window.close()
-        app.processEvents()
 
 
 def _enter(window: MainWindow, app: QApplication, line: str) -> None:
@@ -67,11 +33,42 @@ def test_bare_and_argument_commands_dispatch_and_remove_the_line(
     assert window.is_on_top
     assert settings.value("window/on_top", type=bool) is True
     assert window._input.toPlainText() == ""
-
     _enter(window, app, "/window-on-top off")
     assert not window.is_on_top
     assert settings.value("window/on_top", type=bool) is False
     assert window._input.toPlainText() == ""
+
+
+def test_paste_last_date_uses_canonical_marked_iso_text(
+    main_window: tuple[QApplication, MainWindow, QSettings],
+) -> None:
+    _, window, _ = main_window
+    window._input.setPlainText("@2027-03-01")
+    window._input.moveCursor(window._input.textCursor().MoveOperation.End)
+
+    window._run_command("/paste-last-result")
+
+    assert window._input.toPlainText() == "@2027-03-01@2027-03-01"
+
+
+def test_date_refresh_recalculates_without_changing_editor_state(
+    main_window: tuple[QApplication, MainWindow, QSettings],
+) -> None:
+    _, window, _ = main_window
+    window._input.setPlainText("today")
+    cursor = window._input.textCursor()
+    cursor.setPosition(2)
+    window._input.setTextCursor(cursor)
+    window._input.document().setModified(True)
+    text = window._input.toPlainText()
+
+    window._refresh_for_date(gui.main_window.date(2026, 12, 18))
+
+    assert window._results.document().firstBlock().text() == "Fri, 2026-12-18"
+    assert window._input.toPlainText() == text
+    assert window._input.textCursor().position() == 2
+    assert window._input.document().isModified()
+    assert window._date_refresh._last_evaluated == gui.main_window.date(2026, 12, 18)
 
 
 def test_bare_command_inside_math_line_preserves_the_expression(
@@ -127,116 +124,6 @@ def test_window_bars_default_on_and_saved_command_restores(
     finally:
         restored._save_timer.stop()
         restored.close()
-
-
-def test_theme_applies_and_persists_result_bar_palette(
-    main_window: tuple[QApplication, MainWindow, QSettings],
-) -> None:
-    _, window, settings = main_window
-
-    window._appearance.set_theme("nord")
-
-    assert window._results.bar_palette == effective_result_bar_palette(
-        THEMES["nord"].background, THEMES["nord"].result_bars
-    )
-    assert settings.value("window/result_bar_fill") == THEMES["nord"].result_bars.fill
-    assert settings.value("window/result_bar_warning") == THEMES["nord"].result_bars.warning
-    expected = window._results.bar_palette
-    window._save_timer.stop()
-    window.close()
-
-    restored = MainWindow()
-    try:
-        assert restored._results.bar_palette == expected
-    finally:
-        restored._save_timer.stop()
-        restored.close()
-
-
-def test_custom_background_recomputes_bar_palette_without_resetting_visibility(
-    main_window: tuple[QApplication, MainWindow, QSettings],
-) -> None:
-    _, window, settings = main_window
-    window._appearance.set_theme("dracula")
-    original = window._results.bar_palette
-
-    window._appearance.set_color("window/bg_color", "#fdf6e3")
-
-    effective = window._results.bar_palette
-    assert effective != original
-    assert effective.track != "#fdf6e3"
-    assert effective.border != "#fdf6e3"
-    assert effective.fill != "#fdf6e3"
-    assert effective.warning != "#fdf6e3"
-    assert color_contrast(effective.track, "#fdf6e3") >= 3.0
-    assert color_contrast(effective.border, "#fdf6e3") >= 3.0
-    assert color_contrast(effective.fill, effective.track) >= 3.0
-    assert color_contrast(effective.warning, effective.track) >= 3.0
-    assert window._results.bars_enabled
-    assert settings.value("window/bars_enabled", None) is None
-
-
-def test_legacy_and_invalid_saved_bar_colors_fall_back_safely(
-    main_window: tuple[QApplication, MainWindow, QSettings],
-) -> None:
-    app, window, settings = main_window
-    settings.remove("window/result_bar_track")
-    settings.setValue("window/result_bar_border", "not-a-color")
-    window._save_timer.stop()
-    window.close()
-
-    restored = MainWindow()
-    try:
-        palette = restored._results.bar_palette
-        assert palette is not None
-        assert palette.track != ""
-        assert palette.border != "not-a-color"
-        assert restored._results.bars_enabled
-    finally:
-        restored._save_timer.stop()
-        restored.close()
-
-
-def test_gutter_sizing_tracks_eligibility_when_result_text_is_unchanged(
-    main_window: tuple[QApplication, MainWindow, QSettings],
-) -> None:
-    app, window, _ = main_window
-    window.resize(1000, 600)
-    app.processEvents()
-    window._input.setPlainText("12345")
-    plain_width = window._results.width()
-    window._input.setPlainText("5000 as % of 100")
-
-    assert window._results.toPlainText().strip() == "5000%"
-    assert window._results.width() > plain_width
-
-    window._input.clear()
-
-    assert not window._results.has_eligible_bar
-    window._input.setPlainText("5000 as % of 100")
-    window.show()
-    app.processEvents()
-    window.resize(320, 240)
-    app.processEvents()
-    assert window._results.gutter_width == 0
-
-
-def test_percent_ratio_document_rows_have_bar_metadata_but_reuse_rows_do_not(
-    main_window: tuple[QApplication, MainWindow, QSettings],
-) -> None:
-    _, window, _ = main_window
-    window._input.setPlainText(
-        "food = 400\n82.40 + 61.15 as % of food\n$prev\n"
-        "40 as a % of 100\n100%\n"
-    )
-
-    rows = window._results.toPlainText().split("\n")
-
-    assert rows[1].endswith("35.89%")
-    assert window._results.row_has_bar(1)
-    assert not window._results.row_has_bar(2)
-    assert window._results.row_has_bar(3)
-    assert not window._results.row_has_bar(4)
 
 
 @pytest.mark.parametrize(

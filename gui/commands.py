@@ -11,8 +11,9 @@ import os
 
 from engine import EvalResult
 from engine.inline import INLINE_VARS
-from gui.result_formatting import Style, format_result
+from gui.result_formatting import Style, format_result, inherited_styles
 
+PASTE_LAST_RESULT_COMMAND = "/paste-last-result"
 WINDOW_ON_TOP_COMMAND = "/window-on-top"
 WINDOW_BARS_COMMAND = "/window-bars"
 
@@ -25,7 +26,7 @@ COMMANDS: list[str] = [
     "/exit",
     "/help",
     "/info",
-    "/paste-last-result",
+    PASTE_LAST_RESULT_COMMAND,
     "/release-notes",
     "/round",
     "/window-opacity",
@@ -125,7 +126,7 @@ def build_copy_text(
     pairs = []
     for line, result, style in zip(lines, results, _styles_for(lines, styles), strict=False):
         text = line.strip()
-        if not text or not result.success or result.value is None:
+        if not text or not result.displayable:
             continue
         # An assignment line ("price = 20") already shows its value; don't
         # append "= 20" a second time. Only bare expressions get the " = value".
@@ -145,6 +146,24 @@ def last_result_text(
     """Formatted value of the last successful result, or `""` if none."""
     triples = list(zip(lines, results, _styles_for(lines, styles), strict=False))
     for line, result, style in reversed(triples):
-        if result.success and result.value is not None:
+        if result.displayable:
             return format_result(result, line, style, max_decimals)
     return ""
+
+
+def result_command_text(
+    command: str,
+    lines: list[str],
+    results: list[EvalResult],
+    max_decimals: int | None = None,
+) -> str:
+    """Text that `/copy`, `/copy-last` or `/paste-last-result` hands to the window."""
+    styles = inherited_styles(lines, results)
+    if command == "/copy":
+        return build_copy_text(lines, results, styles, max_decimals)
+    if command == PASTE_LAST_RESULT_COMMAND:
+        last = next((result for result in reversed(results) if result.displayable), None)
+        if last is not None and last.calendar_date is not None:
+            # The localized display text is not valid input; the marked ISO form is.
+            return f"@{last.calendar_date.isoformat()}"
+    return last_result_text(lines, results, styles, max_decimals)

@@ -12,6 +12,7 @@ from __future__ import annotations
 
 import re
 
+from engine.dates import CALENDAR_UNIT_ALIASES, RELATIVE_DATE_NAMES
 from engine.functions import CONSTANTS, FUNCTIONS
 from engine.radix import RADIX_LITERAL_PATTERN
 from engine.numbers import MAGNITUDE_PATTERN
@@ -29,7 +30,11 @@ _NAMES = (
     {name.lower() for name in FUNCTIONS}
     | {name.lower() for name in CONSTANTS}
     | {name.lower() for name in UNITS if not name.startswith("_")}
+    | set(CALENDAR_UNIT_ALIASES)
+    | set(RELATIVE_DATE_NAMES)
 )
+
+_DATE_LITERAL_PATTERN = r"@(?:\d{4}-\d{2}-\d{2}|\d{2}\.\d{2}\.\d{4})(?![\w.])"
 
 # Longest-first so a phrase ("divided by") wins over its parts ("over"/"by"),
 # matching the preprocessing regex in `engine/preprocess.py`.
@@ -48,7 +53,8 @@ _REVERSE_CONTEXT_RE = re.compile(r"\d+(?:[.,]\d+)?\s*%\s+(?:" + _REVERSE_PHRASE_
 # falls through. Repeated separator groups keep written-out amounts one token.
 _TOKEN_RE = re.compile(
     r"(?P<operator>\b(?:" + _WORD_ALT + r")\b)"
-    r"|(?P<number>" + RADIX_LITERAL_PATTERN + r"|\d+(?:[.,]\d+)*(?:%|\s*"
+    r"|(?P<number>" + _DATE_LITERAL_PATTERN + r"|" + RADIX_LITERAL_PATTERN
+    + r"|\d+(?:[.,]\d+)*(?:%|\s*"
     + MAGNITUDE_PATTERN + r")?)"
     r"|(?P<inline>\$[A-Za-z_]\w*)"
     r"|(?P<ident>[A-Za-z_]\w*)"

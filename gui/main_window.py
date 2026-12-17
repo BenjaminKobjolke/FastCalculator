@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from datetime import date
 from collections.abc import Callable
 
 from PySide6.QtCore import QSettings, QTimer
@@ -21,14 +22,15 @@ from PySide6.QtWidgets import (
 from app_logger import AppLogger
 from gui.command_edit import CommandEdit
 from gui.commands import (
+    PASTE_LAST_RESULT_COMMAND,
     WINDOW_BARS_COMMAND,
     WINDOW_ON_TOP_COMMAND,
-    build_copy_text,
-    last_result_text,
+    result_command_text,
 )
 from gui.currency_prefs import CurrencyPrefs
 from gui.currency_rates import currency_hint
-from gui.document_evaluator import evaluate_document, inherited_styles, pane_texts
+from gui.date_refresh import DateRefresh
+from gui.document_evaluator import evaluate_document, pane_texts
 from gui.font_scale import MIN_RESULT_CHARS, clamp_font_size, results_width
 from gui.font_shortcuts import install_font_shortcuts
 from gui.frameless_win import FramelessWindow
@@ -111,6 +113,8 @@ class MainWindow(FramelessWindow):
         self._prefs.restore_bars()
         self._currency = CurrencyPrefs(self._recalculate)
         self._currency.restore()
+        self._date_refresh = DateRefresh(self, date.today, self._refresh_for_date)
+        self._date_refresh.start()
         self._update_results_width()
 
         self._input.textChanged.connect(self._recalculate)
@@ -159,8 +163,12 @@ class MainWindow(FramelessWindow):
         self._update_results_width()
 
     def _recalculate(self) -> None:
+        self._refresh_for_date(date.today())
+
+    def _refresh_for_date(self, today: date) -> None:
         lines = self._input.toPlainText().split("\n")
-        results = evaluate_document("\n".join(lines), self._currency.rates)
+        results = evaluate_document("\n".join(lines), self._currency.rates, today=today)
+        self._date_refresh.record_evaluated(today)
         result_lines = pane_texts(
             lines,
             results,
@@ -232,18 +240,14 @@ class MainWindow(FramelessWindow):
         # The command line was already removed by the widget, so the document
         # holds only real lines to copy.
         lines = self._input.toPlainText().split("\n")
-        results = evaluate_document("\n".join(lines), self._currency.rates)
-        styles = inherited_styles(lines, results)
-        if name == "/paste-last-result":
-            self._input.textCursor().insertText(
-                last_result_text(lines, results, styles, self._prefs.round_decimals)
-            )
-            return
-        if name == "/copy":
-            text = build_copy_text(lines, results, styles, self._prefs.round_decimals)
-        else:  # /copy-last
-            text = last_result_text(lines, results, styles, self._prefs.round_decimals)
-        QGuiApplication.clipboard().setText(text)
+        today = date.today()
+        results = evaluate_document("\n".join(lines), self._currency.rates, today=today)
+        self._date_refresh.record_evaluated(today)
+        text = result_command_text(name, lines, results, self._prefs.round_decimals)
+        if name == PASTE_LAST_RESULT_COMMAND:
+            self._input.textCursor().insertText(text)
+        else:
+            QGuiApplication.clipboard().setText(text)
 
     def _show_markdown(
         self, window: MarkdownWindow | None, factory: Callable[[], MarkdownWindow]
@@ -285,6 +289,7 @@ class MainWindow(FramelessWindow):
         QSettings().setValue("document/cursor", self._input.textCursor().position())
 
     def closeEvent(self, event: QCloseEvent) -> None:
+        self._date_refresh.stop()
         QSettings().setValue("window/geometry", self.saveGeometry())
         self._save_document()
         # Parentless top-level windows must close too, so the app can quit.

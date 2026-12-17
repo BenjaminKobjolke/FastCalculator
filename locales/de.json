@@ -16,7 +16,15 @@
     "running": {
       "heading": "Laufen (Pace, Zeit, Distanz)",
       "body": "Distanzen und Zeiten tragen ihre Einheiten, daher funktionieren Pace, Zielzeit und Geschwindigkeit einfach.\n\n- Distanzen: `km`, `mi`, `m`. Zeiten: `mm:ss` oder `h:mm:ss` tippen (`50:00`, `1:23:45`), oder `min`/`h`/`s` (`30 min`).\n- Pace = Zeit ÷ Distanz: `50:00 / 10 km` -> `5:00 /km`.\n- Zielzeit = Pace × Distanz: `4:30 min/km * 42.195 km` -> `3:09:53`.\n- Geschwindigkeit = Distanz ÷ Zeit: `10 km / 50:00` -> `12 km/h`.\n- Umrechnen mit `in`/`to`: `10 km in mi`, `5:00 /km in min/mi`, `12 km/h in mph`.\n- Kompatible Einheiten addieren: `5 mi + 3 km` -> `11,05 km`. `km mi m min h s` sind reservierte Namen."
+    },
+    "dates": {
+      "heading": "Daten",
+      "body": "Ein eingegebenes Datum mit `@` markieren: ISO `@2027-03-01` oder Deutsch `@01.03.2027`. `2027-03-01` ohne Markierung bleibt eine Subtraktion.\n\n- Relative Daten: `today`, `tomorrow`, `yesterday` oder Deutsch `heute`, `morgen`, `gestern`.\n- Kalendertage und Wochen addieren: `heute + 75 Tage`, `heute + 2 Wochen` oder `heute + 2 Wochen - 5 Tage`.\n- Ein markiertes Datum verschieben oder wiederverwenden: `@2027-03-01 - 30 Tage`, `trip = @2027-07-12`, dann `trip - heute`.\n- `today` und `heute` verwenden das lokale Datum zum Zeitpunkt der Dokumentauswertung. Ein offenes Blatt berechnet neu, wenn sich das lokale Datum ändert.\n- Monats- und Jahresschritte begrenzen auf den letzten Tag des Zielmonats: `@2027-01-31 + 1 Monat` wird zum 28. Februar. Ein Jahr entspricht zwölf Monaten.\n- Datumswerte und Monatsabstände zählen nicht zu Summen; Kalendertage schon."
     }
+  },
+  "dates": {
+    "weekdays": {"mon": "Mo.", "tue": "Di.", "wed": "Mi.", "thu": "Do.", "fri": "Fr.", "sat": "Sa.", "sun": "So."},
+    "units": {"day_one": "Tag", "day_other": "Tage", "month_one": "Monat", "month_other": "Monate"}
   },
   "currency": {
     "disabled_hint": "Währung aus: /currency-rates on",
