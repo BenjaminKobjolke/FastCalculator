@@ -7,6 +7,7 @@ import math
 import pytest
 
 from engine import Scope, evaluate
+from gui.commands import build_copy_text, last_result_text
 from gui.document_evaluator import evaluate_document, pane_texts
 
 
@@ -126,6 +127,26 @@ def test_mixed_feature_currency_without_rates_shows_hint() -> None:
     assert pane_texts(lines, results, currency_hint="currency off: /currency-rates on") == [
         "currency off: /currency-rates on"
     ]
+
+
+def test_percent_ratio_pane_and_clipboard_use_the_same_display() -> None:
+    lines = ["50 as % of 200"]
+    results = evaluate_document(lines[0])
+
+    assert pane_texts(lines, results, currency_hint="") == ["25%"]
+    assert last_result_text(lines, results) == "25%"
+    assert build_copy_text(lines, results) == "50 as % of 200 = 25%"
+
+
+def test_percent_ratio_assignment_does_not_change_money_total_or_reuse() -> None:
+    results = evaluate_document(
+        "100 eur\n200 eur\nratio = 50 as % of 200\n$sum\n\nratio * 2"
+    )
+
+    assert results[2].value == 25
+    assert results[3].value == 300
+    assert results[3].unit == "€"
+    assert results[5].value == 50
 
 
 def test_assignment_group_total_is_hidden_but_number_group_total_remains() -> None:

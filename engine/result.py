@@ -29,6 +29,8 @@ class EvalResult:
     the document layer uses it to replace the running total with this
     result instead of adding to it (adding would double-count the sum
     already folded into `quantity`).
+    `contributes_to_total` keeps display-only quantities out of group totals,
+    labels and statistics while they remain available to assignments and `$prev`.
     """
 
     success: bool
@@ -42,6 +44,7 @@ class EvalResult:
     continued: bool = False
     summary: bool = False
     statistic: str | None = None
+    contributes_to_total: bool = True
 
     @classmethod
     def ok(cls, value: float, assigned_name: str | None = None) -> EvalResult:
@@ -66,6 +69,7 @@ class EvalResult:
         continued: bool = False,
         summary: bool = False,
         statistic: str | None = None,
+        contributes_to_total: bool = True,
     ) -> EvalResult:
         """Build a radix display result while retaining its computed quantity."""
 
@@ -79,6 +83,29 @@ class EvalResult:
             continued=continued,
             summary=summary,
             statistic=statistic,
+            contributes_to_total=contributes_to_total,
+        )
+
+    @classmethod
+    def from_percent_ratio(
+        cls,
+        q: Quantity,
+        assigned_name: str | None = None,
+        continued: bool = False,
+        summary: bool = False,
+        statistic: str | None = None,
+    ) -> EvalResult:
+        """Keep the numeric ratio unchanged while marking its display and aggregation."""
+        return cls(
+            success=True,
+            value=q.mag,
+            assigned_name=assigned_name,
+            kind="percent_ratio",
+            quantity=q,
+            continued=continued,
+            summary=summary,
+            statistic=statistic,
+            contributes_to_total=False,
         )
 
     @classmethod

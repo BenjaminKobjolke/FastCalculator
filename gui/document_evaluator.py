@@ -86,7 +86,7 @@ def evaluate_document(text: str, rates: Mapping[str, float] | None = None) -> li
             assigns = True
         if result.success and result.quantity is not None:
             previous = result.quantity
-            if result.summary or total_readout:
+            if result.summary or total_readout or not result.contributes_to_total:
                 continue
             contributing += 1
             if result.kind is None and result.unit is not None:

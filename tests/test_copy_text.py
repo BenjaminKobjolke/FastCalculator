@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from engine import EvalResult
 from gui.commands import build_copy_text, last_result_text
+from gui.document_evaluator import evaluate_document
 from gui.document_evaluator import Style
 
 
@@ -71,3 +72,11 @@ def test_build_copy_text_honors_max_decimals() -> None:
     lines = ["10/3"]
     results = [EvalResult.ok(10 / 3)]
     assert build_copy_text(lines, results, max_decimals=2) == "10/3 = 3.33"
+
+
+def test_percent_ratio_copy_keeps_display_and_assignment_behavior() -> None:
+    lines = ["r = 50 as % of 200", "50 as % of 200"]
+    results = evaluate_document("\n".join(lines))
+
+    assert build_copy_text(lines, results) == "r = 50 as % of 200\n50 as % of 200 = 25%"
+    assert last_result_text(lines, results) == "25%"

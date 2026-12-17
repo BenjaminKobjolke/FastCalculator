@@ -8,6 +8,11 @@ _AS_PERCENT_OF_RE = re.compile(r"(.+?)\s+as\s+a?\s*%\s+of\s+(.+)", re.IGNORECASE
 _PERCENT_AMOUNT_RE = re.compile(r"(\d+(?:\.\d+)?)\s*%\s+(of|von|on|off)\s+(.+)", re.IGNORECASE)
 
 
+def is_percent_ratio(expression: str) -> bool:
+    """Whether the expression uses the display-only ``as % of`` phrase."""
+    return _AS_PERCENT_OF_RE.search(expression) is not None
+
+
 def rewrite_percent_phrases(expression: str) -> str:
     """Convert supported percent phrases to ordinary arithmetic."""
     match = _AS_PERCENT_OF_RE.search(expression)

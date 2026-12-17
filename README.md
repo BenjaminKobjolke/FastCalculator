@@ -16,7 +16,8 @@ natural-language operators in **English and German**.
 - **Percent (`%`)** — Numi-style: `100 * 19%` = `19`, `100 + 19%` = `119`,
   `100 - 19%` = `81`, `100 / 50%` = `200`, bare `19%` = `0.19`. Plain modulo
   (`10 % 3` = `1`) still works. Phrases include `20% of 50`, `5% on 30`,
-  `6% off 40`, and German `20% von 50`.
+  `6% off 40`, and German `20% von 50`. `50 as % of 200` displays `25%`;
+  reusing that result keeps the plain value `25`.
 - **Hexadecimal, binary, and octal** — enter `0xFF`, `0b1010`, or `0o17`; use
   `255 in hex`, `10 in bin`, or `15 in oct` to display whole numbers in a base.
 - **Output mirrors your decimal style** — if the line uses explicit decimals,

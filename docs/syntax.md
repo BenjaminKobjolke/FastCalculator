@@ -45,8 +45,17 @@ single `=` stays assignment. Full reference: [comparisons.md](comparisons.md).
 
 Percent phrases make the base explicit: `20% of 50` (or German `20% von 50`)
 is `10`; `5% on 30` is `31.5`; `6% off 40` is `37.6`. You can also write
-`50 as % of 200` or `50 as a % of 200` to get `25`. The percent phrases work
-with units and comma decimals. A bare `%` between two values remains modulo.
+`50 as % of 200` or `50 as a % of 200` to display `25%`. The stored value remains
+the plain number `25`: an assignment such as `r = 50 as % of 200` displays `25%`,
+while `r` and `$prev` display `25`. To use it as a rate, divide by 100, for
+example `200 * r / 100` gives `50`.
+
+Direct `as % of` rows do not add to a blank-line group total or the group's
+average count. A ratio such as `50 km as % of 200 km` works because matching
+units cancel; a result that still has units is rejected. The result follows the
+usual decimal style and `/round` display limit, while its stored value keeps full
+precision. The percent phrases also accept comma decimals. A bare `%` between
+two values remains modulo.
 
 ## Radix numbers
 

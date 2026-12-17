@@ -32,7 +32,8 @@ def inherited_styles(
 
     Current-group formatting keeps the existing input-based behavior. Completed
     group formatting records only successful quantity contributors, excluding
-    failed lines, comparisons, statistics and direct `$total` readouts.
+    failed lines, comparisons, statistics, percent ratios and direct `$total`
+    readouts.
     """
     styles: list[Style | None] = []
     current = _PLAIN_STYLE
@@ -71,7 +72,12 @@ def _is_counted_contributor(
     if total_readout or results is None or index >= len(results):
         return False
     result = results[index]
-    return result.success and result.quantity is not None and not result.summary
+    return (
+        result.success
+        and result.quantity is not None
+        and not result.summary
+        and result.contributes_to_total
+    )
 
 
 def _merge_style(existing: Style, latest: Style) -> Style:
@@ -113,6 +119,8 @@ def format_result(
     else:
         number = f"{result.value:.{places}f}".replace(".", style.sep)
     number = _grouped(number, style)
+    if result.kind == "percent_ratio":
+        return f"{number}%"
     return f"{number} {result.unit}" if result.unit is not None else number
 
 
