@@ -1,6 +1,8 @@
 from engine.category_references import parse_category_references
+from engine.preprocess import normalize
 from gui.document_evaluator import evaluate_document
 from gui.result_formatting import inherited_styles
+from gui.syntax import tokenize
 
 
 def test_parses_bare_and_quoted_category_names() -> None:
@@ -27,8 +29,7 @@ def test_document_category_sum_crosses_groups_without_counting_readout() -> None
 def test_category_readout_does_not_change_group_sum() -> None:
     results = evaluate_document("Food: 10\n$sum(Food)\n5\n$sum")
     assert results[-1].value == 15
-from engine.preprocess import normalize
-from gui.syntax import tokenize
+
 
 def test_category_literals_are_not_rewritten_or_colored_as_math():
     literal = '$sum("Fuel, and tax")'
