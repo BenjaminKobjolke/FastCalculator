@@ -40,6 +40,22 @@ def test_radix_output_formats_verbatim_and_copy_last_value() -> None:
     assert last_result_text(lines, results) == "0o17"
 
 
+def test_percent_output_formats_value_and_copy_last_value() -> None:
+    from gui.commands import last_result_text
+
+    lines = ["0.25 in %", "3/8 in %", "1.19 in %", "0,125 in Prozent", "-0.5 to %"]
+    results = [evaluate_document(line)[0] for line in lines]
+
+    assert [
+        format_result(result, line) for result, line in zip(results, lines, strict=True)
+    ] == ["25%", "37.5%", "119%", "12,5%", "-50%"]
+    assert last_result_text(lines, results) == "-50%"
+
+
+def test_percent_output_max_decimals_caps_repeating_fraction() -> None:
+    assert format_result(evaluate_document("1/3 in %")[0], "1/3 in %", None, 2) == "33.33%"
+
+
 def test_radix_continuation_replaces_running_total() -> None:
     results = evaluate_document("5\n- 1 in hex\n$sum")
     assert [result.value for result in results] == [5, 4, 4]

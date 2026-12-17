@@ -47,6 +47,8 @@ def inherited_styles(
         blank = not line.strip()
         total_readout = uses_inline_var(line, "total")
         result = results[index] if results is not None and index < len(results) else None
+        if result is not None and result.kind == "percent":
+            input_style = _PLAIN_STYLE
         source_style = _referenced_style(
             result.referenced_names if result is not None else (),
             assignment_styles,
@@ -142,13 +144,16 @@ def format_result(
     inherited: Style | None = None,
     max_decimals: int | None = None,
 ) -> str:
-    """Render a result using explicit input decimals or its inherited style."""
+    """Render a result; percent output mirrors its separator, not decimal places."""
     if not result.success or result.value is None:
         return ""
     if result.kind == "bool":
         return result.text or ""
     if result.kind == "radix":
         return result.text or ""
+    if result.kind == "percent":
+        sep = _input_decimal_style(line).sep if line else "."
+        return _plain_number(result.value, max_decimals).replace(".", sep) + "%"
     if result.kind == "time":
         return _format_hms(result.value)
     if result.kind == "pace":
@@ -162,9 +167,7 @@ def format_result(
     if places is not None and max_decimals is not None:
         places = min(places, max_decimals)
     if places is None:
-        number = _format_number(result.value) if max_decimals is None else _format_capped(
-            result.value, max_decimals
-        )
+        number = _plain_number(result.value, max_decimals)
         number = number.replace(".", style.sep)
     else:
         number = f"{result.value:.{places}f}".replace(".", style.sep)
@@ -172,6 +175,13 @@ def format_result(
     if result.kind == "percent_ratio":
         return f"{number}%"
     return f"{number} {result.unit}" if result.unit is not None else number
+
+
+def _plain_number(value: float, max_decimals: int | None) -> str:
+    """Format a natural-width number, optionally trimming it to a decimal cap."""
+    if max_decimals is None:
+        return _format_number(value)
+    return _format_capped(value, max_decimals)
 
 
 def _input_decimal_style(line: str | None) -> Style:

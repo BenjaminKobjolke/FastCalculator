@@ -28,7 +28,7 @@ from .errors import (
 )
 from .functions import CONSTANTS, FUNCTIONS
 from .inline import STATISTIC_VARS, scope_key
-from .phrases import is_percent_ratio
+from .phrases import is_percent_ratio, split_percent_output
 from .preprocess import (
     _LEADING_OP_RE,
     normalize,
@@ -75,6 +75,7 @@ def evaluate(line: str, scope: Scope) -> EvalResult:
         if name is not None and name.lower() in _reserved_unit_names():
             raise UnsafeExpressionError("unit names cannot be assigned")
         raw_expr, radix = split_radix_output(raw_expr)
+        raw_expr, as_percent = split_percent_output(raw_expr)
         percent_ratio = is_percent_ratio(raw_expr)
         expr = normalize(raw_expr)
         # A line starting with a binary operator continues from the running
@@ -120,6 +121,21 @@ def evaluate(line: str, scope: Scope) -> EvalResult:
                 value,
                 format_radix(int(value.mag), radix),
                 name,
+                continued=continued,
+                summary=summary,
+                statistic=statistic_names.get(direct_statistic) if direct_statistic else None,
+                contributes_to_total=not percent_ratio,
+            )
+            return replace(result, referenced_names=referenced_names)
+
+        if as_percent:
+            if value.dim != DIMLESS:
+                raise ValueError("percent output requires a dimensionless number")
+            if name is not None:
+                scope[name] = value
+            result = EvalResult.from_percent(
+                value,
+                assigned_name=name,
                 continued=continued,
                 summary=summary,
                 statistic=statistic_names.get(direct_statistic) if direct_statistic else None,

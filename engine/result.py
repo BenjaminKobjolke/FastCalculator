@@ -23,6 +23,8 @@ class EvalResult:
     unit word ("60 Watt"), carrying no dimension and no conversion.
     `quantity` is the raw computed value, kept so the document layer can carry
     units through the `$sum` running total.
+    A `percent` kind displays a dimensionless quantity multiplied by 100 while
+    `quantity` retains its raw magnitude.
     A comparison result has `kind` "bool" and its localized word in `text`;
     `quantity` stays None so it never feeds the `$sum` total. `continued` is
     True when the line was a leading-operator continuation ("$sum OP x") —
@@ -81,6 +83,29 @@ class EvalResult:
             kind="radix",
             quantity=q,
             text=text,
+            continued=continued,
+            summary=summary,
+            statistic=statistic,
+            contributes_to_total=contributes_to_total,
+        )
+
+    @classmethod
+    def from_percent(
+        cls,
+        q: Quantity,
+        assigned_name: str | None = None,
+        continued: bool = False,
+        summary: bool = False,
+        statistic: str | None = None,
+        contributes_to_total: bool = True,
+    ) -> EvalResult:
+        """Build a percent display result while retaining its computed quantity."""
+        return cls(
+            success=True,
+            value=q.mag * 100,
+            assigned_name=assigned_name,
+            kind="percent",
+            quantity=q,
             continued=continued,
             summary=summary,
             statistic=statistic,

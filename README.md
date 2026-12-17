@@ -19,8 +19,8 @@ natural-language operators in **English and German**.
   `6% off 40`, and German `20% von 50`. Reverse phrases include
   `20% off what is 1000` = `1250`, `20% on what is 1200` = `1000`, and
   `20% of what is 50` = `250` (German: `20% Rabatt auf was ist 1000`).
-  `50 as % of 200` displays `25%`;
-  reusing that result keeps the plain value `25`.
+  `50 as % of 200` displays `25%`; reusing that result keeps the plain value `25`.
+  `0.25 in %` = `25%` (also `to %`, `in percent`, German `in Prozent`).
 - **Hexadecimal, binary, and octal** — enter `0xFF`, `0b1010`, or `0o17`; use
   `255 in hex`, `10 in bin`, or `15 in oct` to display whole numbers in a base.
 - **Output mirrors your decimal style** — if the line uses explicit decimals,

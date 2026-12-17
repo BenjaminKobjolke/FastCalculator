@@ -47,6 +47,11 @@ single `=` stays assignment. Full reference: [comparisons.md](comparisons.md).
 | `100 * 19%` | `19` | 100 × 0.19 |
 | `100 / 50%` | `200` | 100 ÷ 0.5 |
 
+`in %`, `to %`, `in percent` and `in Prozent` show a plain number as a percentage:
+`0.25 in %` → `25%`, `3/8 in %` → `37.5%`, and `1.19 in %` → `119%`.
+The value itself stays `0.25` for variables and `$sum`; values with units cannot be
+shown as a percentage.
+
 Percent phrases make the base explicit: `20% of 50` (or German `20% von 50`)
 is `10`; `5% on 30` is `31.5`; `6% off 40` is `37.6`. You can also write
 `50 as % of 200` or `50 as a % of 200` to display `25%`. The stored value remains

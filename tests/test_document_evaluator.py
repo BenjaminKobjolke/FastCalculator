@@ -44,6 +44,12 @@ def test_sum_counts_assignment_values() -> None:
     assert results[2].value == 15
 
 
+def test_percent_display_keeps_raw_value_in_running_sum() -> None:
+    results = evaluate_document("0.25 in %\n0.5\n$sum")
+
+    assert results[-1].value == pytest.approx(0.75)
+
+
 def test_assignment_group_has_no_automatic_total() -> None:
     results = evaluate_document("rent = 1350\nshare = rent / 3\nshare + 45\n")
     assert not results[3].success

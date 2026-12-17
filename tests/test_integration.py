@@ -156,6 +156,15 @@ def test_percent_ratio_pane_and_clipboard_use_the_same_display() -> None:
     assert build_copy_text(lines, results) == "50 as % of 200 = 25%"
 
 
+def test_percent_output_document_and_variables_render_together() -> None:
+    lines = ["0.25 in %", "3/8 in %", "x = 1,19 in %", "x * 2"]
+    results = evaluate_document("\n".join(lines))
+
+    assert pane_texts(lines, results, currency_hint="") == [
+        "25%", "37.5%", "119%", "2.38"
+    ]
+
+
 def test_percent_ratio_assignment_does_not_change_money_total_or_reuse() -> None:
     results = evaluate_document(
         "100 eur\n200 eur\nratio = 50 as % of 200\n$sum\n\nratio * 2"

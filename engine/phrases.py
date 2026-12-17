@@ -1,10 +1,10 @@
-"""Rewrite natural-language percent phrases before expression parsing."""
+"""Rewrite percent phrases and split display-only percent output requests."""
 
 from __future__ import annotations
 
 import re
 
-from engine.words import REVERSE_PERCENT_PHRASES
+from engine.words import PERCENT_SUFFIX_WORDS, REVERSE_PERCENT_PHRASES
 
 _AS_PERCENT_OF_RE = re.compile(r"(.+?)\s+as\s+a?\s*%\s+of\s+(.+)", re.IGNORECASE)
 _PERCENT_AMOUNT_RE = re.compile(r"(\d+(?:\.\d+)?)\s*%\s+(of|von|on|off)\s+(.+)", re.IGNORECASE)
@@ -17,6 +17,20 @@ _REVERSE_PERCENT_RE = re.compile(
     + r")\s+(?P<amount>.+)",
     re.IGNORECASE,
 )
+_PERCENT_OUTPUT_RE = re.compile(
+    r"\s+(?:in|to)\s+(?:%|"
+    + "|".join(re.escape(word) for word in PERCENT_SUFFIX_WORDS)
+    + r")\s*$",
+    re.IGNORECASE,
+)
+
+
+def split_percent_output(expression: str) -> tuple[str, bool]:
+    """Split a trailing ``in|to %`` or spelled percent output suffix."""
+    match = _PERCENT_OUTPUT_RE.search(expression)
+    if match is None:
+        return expression, False
+    return expression[: match.start()].rstrip(), True
 
 
 def is_percent_ratio(expression: str) -> bool:
