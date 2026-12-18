@@ -70,6 +70,14 @@ and `PYTHON_RULES.md`. Key points enforced here:
 - Variable scope is owned by the caller (GUI), passed into `evaluate()`; the
   engine holds no global state.
 
+### Planning: suggested answers in todos
+
+When a todo lists `Open questions for the plan:`, `/tickets:plan` uses any suggested answer for a listed question and records that choice under the plan's assumptions instead of asking the human to confirm it. Read the title and surrounding todo text for the suggestion as well as the question itself: examples include `e.g. $total`, `full bar in a warning color is suggested`, `the whole document above is suggested`, and `case-insensitive matching`.
+
+Still ask when your own recommendation differs from the suggested answer: name the conflict and the code fact behind your recommendation. Still ask a listed question with no suggested answer when its answer would materially change the design. A list of alternatives without a suggested answer does not settle the question.
+
+This rule applies to Fast Calculator planning only.
+
 ## Commands
 
 ```
