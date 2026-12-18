@@ -46,4 +46,4 @@ timeout = 120
 
 [tool.setuptools]
 py-modules = ["main", "app_logger"]
-packages = ["engine", "gui", "demo"]
+packages = ["engine", "gui", "demo", "desktop_driver"]

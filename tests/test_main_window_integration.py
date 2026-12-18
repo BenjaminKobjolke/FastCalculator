@@ -4,6 +4,8 @@ from __future__ import annotations
 
 import ctypes
 import sys
+from datetime import date
+from unittest.mock import MagicMock
 
 import pytest
 from PySide6.QtCore import QSettings, Qt
@@ -69,6 +71,47 @@ def test_date_refresh_recalculates_without_changing_editor_state(
     assert window._input.textCursor().position() == 2
     assert window._input.document().isModified()
     assert window._date_refresh._last_evaluated == gui.main_window.date(2026, 12, 18)
+
+
+def test_injected_date_is_shared_by_edits_polling_activation_and_paste(
+    main_window: tuple[QApplication, MainWindow, QSettings], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    _, _, _ = main_window
+    current = [date(2027, 3, 1)]
+    window = MainWindow(date_provider=lambda: current[0])
+    try:
+        assert window._results.toPlainText() == ""
+        window._input.setPlainText("today")
+        assert window._results.document().firstBlock().text() == "Mon, 2027-03-01"
+
+        current[0] = date(2027, 3, 2)
+        window._date_refresh.check_date()
+        assert window._results.document().firstBlock().text() == "Tue, 2027-03-02"
+
+        current[0] = date(2027, 3, 3)
+        window._date_refresh._on_application_state(Qt.ApplicationState.ApplicationActive)
+        assert window._results.document().firstBlock().text() == "Wed, 2027-03-03"
+
+        window._input.setPlainText("today")
+        window._run_command("/paste-last-result")
+        assert window._input.toPlainText().startswith("@2027-03-03")
+        assert window._date_refresh._last_evaluated == current[0]
+    finally:
+        window._save_timer.stop()
+        window.close()
+
+
+def test_main_window_accepts_currency_network_collaborator(
+    main_window: tuple[QApplication, MainWindow, QSettings],
+) -> None:
+    _, _, _ = main_window
+    network = MagicMock()
+    window = MainWindow(currency_network=network)
+    try:
+        assert window._currency._network is network
+    finally:
+        window._save_timer.stop()
+        window.close()
 
 
 def test_bare_command_inside_math_line_preserves_the_expression(

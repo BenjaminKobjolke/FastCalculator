@@ -2,22 +2,13 @@
 
 from __future__ import annotations
 
-from datetime import date
 from collections.abc import Callable
+from datetime import date
 
 from PySide6.QtCore import QSettings, QTimer
-from PySide6.QtGui import (
-    QCloseEvent,
-    QFont,
-    QFontMetrics,
-    QGuiApplication,
-    QResizeEvent,
-)
-from PySide6.QtWidgets import (
-    QHBoxLayout,
-    QPlainTextEdit,
-    QWidget,
-)
+from PySide6.QtGui import QCloseEvent, QFont, QFontMetrics, QGuiApplication, QResizeEvent
+from PySide6.QtNetwork import QNetworkAccessManager
+from PySide6.QtWidgets import QHBoxLayout, QPlainTextEdit, QWidget
 
 from app_logger import AppLogger
 from gui.command_edit import CommandEdit
@@ -34,8 +25,6 @@ from gui.document_evaluator import evaluate_document, pane_texts
 from gui.font_scale import MIN_RESULT_CHARS, clamp_font_size, results_width
 from gui.font_shortcuts import install_font_shortcuts
 from gui.frameless_win import FramelessWindow
-from gui.i18n import t
-from gui.i18n_keys import TK
 from gui.help_window import (
     MarkdownWindow,
     create_about_window,
@@ -43,18 +32,26 @@ from gui.help_window import (
     create_release_notes_window,
 )
 from gui.highlighter import MathHighlighter
+from gui.i18n import t
+from gui.i18n_keys import TK
+from gui.results_pane import ResultsPane
 from gui.syntax import CATEGORIES
 from gui.window_appearance import Appearance
 from gui.window_chrome import WindowChrome
 from gui.window_prefs import EditorPrefs
-from gui.results_pane import ResultsPane
 
 _log = AppLogger.get(__name__)
 
 
 class MainWindow(FramelessWindow):
-    def __init__(self) -> None:
+    def __init__(
+        self,
+        *,
+        date_provider: Callable[[], date] = date.today,
+        currency_network: QNetworkAccessManager | None = None,
+    ) -> None:
         super().__init__()
+        self._date_provider = date_provider
         self.setWindowTitle("FastCalculator")
         self.resize(640, 420)
         self._chrome = WindowChrome(self, QSettings())
@@ -111,9 +108,9 @@ class MainWindow(FramelessWindow):
         self._prefs.restore_margin()
         self._prefs.restore_round()
         self._prefs.restore_bars()
-        self._currency = CurrencyPrefs(self._recalculate)
+        self._currency = CurrencyPrefs(self._recalculate, network=currency_network)
         self._currency.restore()
-        self._date_refresh = DateRefresh(self, date.today, self._refresh_for_date)
+        self._date_refresh = DateRefresh(self, self._date_provider, self._refresh_for_date)
         self._date_refresh.start()
         self._update_results_width()
 
@@ -163,7 +160,7 @@ class MainWindow(FramelessWindow):
         self._update_results_width()
 
     def _recalculate(self) -> None:
-        self._refresh_for_date(date.today())
+        self._refresh_for_date(self._date_provider())
 
     def _refresh_for_date(self, today: date) -> None:
         lines = self._input.toPlainText().split("\n")
@@ -240,7 +237,7 @@ class MainWindow(FramelessWindow):
         # The command line was already removed by the widget, so the document
         # holds only real lines to copy.
         lines = self._input.toPlainText().split("\n")
-        today = date.today()
+        today = self._date_provider()
         results = evaluate_document("\n".join(lines), self._currency.rates, today=today)
         self._date_refresh.record_evaluated(today)
         text = result_command_text(name, lines, results, self._prefs.round_decimals)

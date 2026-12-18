@@ -1,5 +1,7 @@
 # FastCalculator
 
+For automated desktop interaction, see the [Desktop UI Driver guide](docs/DESKTOP_UI_DRIVER.md).
+
 A Numi-style desktop calculator. Type math in a notepad on the left; results
 appear live on the right, one per line. Unlike Numi, it treats `.` and `,`
 **identically** as the decimal point (German-friendly), and it understands

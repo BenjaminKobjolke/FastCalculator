@@ -12,6 +12,7 @@
     "analyze_code_config.bat",
     "analyze_code_config.example.bat",
     "build.bat",
+    "calculator_ui.bat",
     "compile_settings.bat",
     "decrement_version.bat",
     "fix_ruff_issues.bat",
@@ -62,5 +63,9 @@
     }
   },
   "analysis_format_command": "tools/fix_ruff_issues.bat",
-  "project_id": 12324
+  "project_id": 12324,
+  "desktop_ui_driver": {
+    "command": "tools/calculator_ui.bat",
+    "doc": "docs/DESKTOP_UI_DRIVER.md"
+  }
 }
