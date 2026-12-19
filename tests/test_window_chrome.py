@@ -31,13 +31,21 @@ def _chrome(
     return chrome, window, settings
 
 
-def test_restore_defaults_title_and_on_top_off() -> None:
+def test_restore_defaults_title_visible_and_on_top_off() -> None:
     chrome, window, _ = _chrome()
 
     chrome.restore()
 
-    window.set_frameless.assert_called_once_with(True, reshow=False)
+    window.set_frameless.assert_called_once_with(False, reshow=False)
     window.set_stays_on_top.assert_called_once_with(False, reshow=False)
+
+
+def test_restore_keeps_saved_hidden_title() -> None:
+    chrome, window, _ = _chrome({"window/frameless": True})
+
+    chrome.restore()
+
+    window.set_frameless.assert_called_once_with(True, reshow=False)
 
 
 def test_restore_saved_on_top_and_clamped_opacity() -> None:

@@ -8,7 +8,7 @@ registry under `HKEY_CURRENT_USER\Software\BenjaminKobjolke\FastCalculator`.
 |-----|---------|---------|---------|-----------|
 | `window/geometry` | window size and position | primary-screen centered | `_restore_geometry` | `closeEvent` |
 | `editor/font_point_size` | notepad font size (pt) | `12` | `MainWindow.__init__` | `_adjust_font` |
-| `window/frameless` | title bar hidden (via `FramelessWindow.set_frameless`) | `True` (hidden) | `WindowChrome.restore` | `/window-title` (`WindowChrome.toggle_title`) |
+| `window/frameless` | title bar hidden (via `FramelessWindow.set_frameless`) | `False` (visible) | `WindowChrome.restore` | `/window-title` (`WindowChrome.toggle_title`) |
 | `window/on_top` | keep calculator above other windows | `False` (off) | `WindowChrome.restore` | `/window-on-top` (`WindowChrome.set_on_top`) |
 | `window/bars_enabled` | show percentage-result bars | `True` (on) | `EditorPrefs.restore_bars` | `/window-bars` (`EditorPrefs.set_bars`) |
 | `window/result_bar_track` | neutral bar track color, hex | theme default, derived for legacy settings | `Appearance.restore_colors` | `/window-theme` |

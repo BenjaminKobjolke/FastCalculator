@@ -22,7 +22,7 @@ class WindowChrome:
 
     def restore(self) -> None:
         """Apply saved chrome preferences before the first window display."""
-        frameless = bool(self._settings.value("window/frameless", True, type=bool))
+        frameless = bool(self._settings.value("window/frameless", False, type=bool))
         self._window.set_frameless(frameless, reshow=False)
         on_top = bool(self._settings.value("window/on_top", False, type=bool))
         self._window.set_stays_on_top(on_top, reshow=False)
