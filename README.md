@@ -165,6 +165,8 @@ tools\build.bat                  # PyInstaller onefile -> dist\FastCalculator.ex
 tools\create_media\create_demos.bat  # record demos (en+de) -> tools\create_media\output\demos\<name>\<lang>\
 ```
 
+`update.bat` runs Ruff across the whole checkout. Ruff's C901 complexity rule is enabled with a maximum complexity of 10.
+
 Releases (version bump, release notes, publish): see
 [docs/CREATE_NEW_RELEASE.md](docs/CREATE_NEW_RELEASE.md).
 
