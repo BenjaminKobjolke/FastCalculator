@@ -38,6 +38,31 @@ def test_non_reference_prefix_does_not_match() -> None:
     assert parse_category_references("$summary(Food)") == ()
 
 
+def test_multiple_references_preserve_exact_labels_and_source_spans() -> None:
+    line = '$sum(Food) + $sum(" Fuel ")'
+    refs = parse_category_references(line)
+    assert [(ref.label, line[ref.start : ref.end]) for ref in refs] == [
+        ("Food", "$sum(Food)"),
+        ("Fuel", '$sum(" Fuel ")'),
+    ]
+
+
+@pytest.mark.parametrize(
+    "line",
+    [
+        '$sum("bad\\n")',
+        '$sum("bad\\q")',
+        '$sum("unfinished)',
+        "$sum(Food",
+        "$sum( )",
+        "$sum(1 + Food)",
+    ],
+)
+def test_invalid_category_reference_forms_raise(line: str) -> None:
+    with pytest.raises(ValueError):
+        parse_category_references(line)
+
+
 def test_document_category_sum_crosses_groups_without_counting_readout() -> None:
     results = evaluate_document("Food: 82.40\nFuel: 61.15\nFood: 35\n\n$sum(food)")
     assert results[-1].success

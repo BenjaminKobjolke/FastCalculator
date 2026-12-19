@@ -177,6 +177,25 @@ def test_division_by_zero_raises() -> None:
         apply_binop(ast.Div, dimensionless(1), dimensionless(0))
 
 
+def test_division_preserves_pace_unit_and_composite_dimensions() -> None:
+    for distance, pace_unit in (("km", "_pace_km"), ("mi", "_pace_mi")):
+        pace = apply_binop(ast.Div, Quantity(60, TIME), unit_quantity(UNITS[distance]))
+        assert pace.unit is UNITS[pace_unit]
+
+    composite = apply_binop(
+        ast.Div,
+        unit_quantity(UNITS["km"]),
+        unit_quantity(UNITS["kg"]),
+    )
+    assert composite.unit is None
+    assert composite.mag == 1000
+
+
+def test_unsupported_binary_operator_is_rejected() -> None:
+    with pytest.raises(UnsafeExpressionError, match="unsupported operator"):
+        apply_binop(ast.BitXor, dimensionless(2), dimensionless(3))
+
+
 def test_require_number_rejects_units() -> None:
     assert require_number(dimensionless(7)) == 7
     with pytest.raises(UnsafeExpressionError):

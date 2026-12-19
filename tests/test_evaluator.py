@@ -50,6 +50,46 @@ def test_percent_phrases_keep_units_labels_and_decimal_commas() -> None:
     assert evaluate("Tax: 20% of 50", {}).value == 10
 
 
+@pytest.mark.parametrize(
+    ("expression", "expected"),
+    [
+        ("2 km", {"value": 2.0, "kind": "distance", "unit": "km", "contributes_to_total": True}),
+        ("25%", {"value": 0.25, "kind": None, "contributes_to_total": True}),
+        ("50 as % of 200", {"value": 25.0, "kind": "percent_ratio", "contributes_to_total": False}),
+        ("15 to hex", {"value": 15.0, "kind": "radix", "text": "0xF"}),
+        ("@2027-03-04", {"calendar_date": date(2027, 3, 4), "contributes_to_total": False}),
+        ("today + 2 months", {"calendar_date": date(2027, 2, 19), "contributes_to_total": False}),
+        ("2 < 3", {"value": 1.0, "kind": "bool", "text": "true"}),
+    ],
+)
+def test_result_families_preserve_complete_metadata(expression: str, expected: dict[str, object]) -> None:
+    result = evaluate(expression, {}, today=date(2026, 12, 19))
+    assert result.success, result.error
+    for field, value in expected.items():
+        if field == "calendar_offset":
+            assert result.calendar_offset is not None
+            assert (result.calendar_offset.amount, result.calendar_offset.unit) == value
+        else:
+            assert getattr(result, field) == value
+
+
+def test_result_families_keep_category_spans_and_branch_metadata() -> None:
+    result = evaluate('$sum(" Food ") + $sum(Travel)', {}, category_lookup=lambda _: dimensionless(2))
+    assert result.success and result.value == 4
+    assert result.category_references == ("Food", "Travel")
+    assert result.referenced_names == ("_category_0", "_category_1")
+    assert result.summary and result.contributes_to_total
+
+    offset = evaluate("today + 2 months", {}, today=date(2026, 12, 19))
+    assert offset.success and offset.calendar_date == date(2027, 2, 19)
+    assert offset.kind is None and offset.quantity is None
+    assert offset.referenced_names == () and not offset.contributes_to_total
+
+    failed = evaluate("x = 1 / 0", {"x": dimensionless(9)})
+    assert not failed.success and failed.error == "division by zero"
+    assert failed.assigned_name is None and failed.referenced_names == ()
+
+
 def test_x_as_multiply_between_numbers() -> None:
     assert _val("10 x 10") == 100
     assert _val("10x10") == 100

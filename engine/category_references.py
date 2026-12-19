@@ -23,49 +23,61 @@ def canonical_category(label: str) -> str:
     return label.strip().casefold()
 
 
+def _skip_whitespace(line: str, index: int) -> int:
+    while index < len(line) and line[index].isspace():
+        index += 1
+    return index
+
+
+def _quoted_label(line: str, index: int) -> tuple[str, int]:
+    quote = line[index]
+    index += 1
+    chars: list[str] = []
+    while index < len(line) and line[index] != quote:
+        char = line[index]
+        if char == "\\":
+            index += 1
+            if index >= len(line) or line[index] not in (quote, "\\"):
+                raise ValueError("invalid category escape")
+            char = line[index]
+        if char in "\r\n":
+            raise ValueError("invalid category sum")
+        chars.append(char)
+        index += 1
+    if index >= len(line):
+        raise ValueError("invalid category sum")
+    return "".join(chars).strip(), index + 1
+
+
+def _bare_label(line: str, index: int) -> tuple[str, int]:
+    name = re.match(r"[A-Za-z_]\w*", line[index:])
+    if name is None:
+        raise ValueError("invalid category sum")
+    label = name.group(0)
+    return label, index + len(label)
+
+
+def _parse_reference(line: str, start: int, index: int) -> CategoryReference:
+    index = _skip_whitespace(line, index)
+    if index >= len(line):
+        raise ValueError("invalid category sum")
+    label, index = (
+        _quoted_label(line, index)
+        if line[index] in "'\""
+        else _bare_label(line, index)
+    )
+    index = _skip_whitespace(line, index)
+    if not label or index >= len(line) or line[index] != ")":
+        raise ValueError("invalid category sum")
+    return CategoryReference(label, start, index + 1)
+
+
 def parse_category_references(line: str) -> tuple[CategoryReference, ...]:
     """Return literal category calls; malformed calls raise ValueError."""
     refs: list[CategoryReference] = []
     position = 0
     while match := _CALL.search(line, position):
-        start = match.start()
-        index = match.end()
-        while index < len(line) and line[index].isspace():
-            index += 1
-        if index >= len(line):
-            raise ValueError("invalid category sum")
-        if line[index] in "'\"":
-            quote = line[index]
-            index += 1
-            chars: list[str] = []
-            while index < len(line) and line[index] != quote:
-                char = line[index]
-                if char == "\\":
-                    index += 1
-                    if index >= len(line) or line[index] not in (quote, "\\"):
-                        raise ValueError("invalid category escape")
-                    char = line[index]
-                if char in "\r\n":
-                    raise ValueError("invalid category sum")
-                chars.append(char)
-                index += 1
-            if index >= len(line):
-                raise ValueError("invalid category sum")
-            index += 1
-            label = "".join(chars).strip()
-            while index < len(line) and line[index].isspace():
-                index += 1
-        else:
-            name = re.match(r"[A-Za-z_]\w*", line[index:])
-            if name is None:
-                raise ValueError("invalid category sum")
-            label = name.group(0)
-            index += len(label)
-            while index < len(line) and line[index].isspace():
-                index += 1
-        if not label or index >= len(line) or line[index] != ")":
-            raise ValueError("invalid category sum")
-        end = index + 1
-        refs.append(CategoryReference(label, start, end))
-        position = end
+        ref = _parse_reference(line, match.start(), match.end())
+        refs.append(ref)
+        position = ref.end
     return tuple(refs)

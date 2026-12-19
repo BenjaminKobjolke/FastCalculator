@@ -213,6 +213,25 @@ def _time_times_distance(a: Quantity, b: Quantity) -> Quantity | None:
     return None
 
 
+def _division_unit(dim: Dim, left: Quantity, right: Quantity) -> Unit | None:
+    unit = _pick_unit(dim, left, right)
+    if left.dim != TIME or right.dim != LENGTH:
+        return unit
+    if right.unit == UNITS["mi"]:
+        return UNITS["_pace_mi"]
+    if right.unit == UNITS["km"]:
+        return UNITS["_pace_km"]
+    return unit
+
+
+def _divide(left: Quantity, right: Quantity) -> Quantity:
+    if right.mag == 0:
+        raise ZeroDivisionError("division by zero")
+    dim = _combine_dims(left.dim, right.dim, -1)
+    unit = _division_unit(dim, left, right)
+    return Quantity(left.mag / right.mag, dim, unit)
+
+
 def apply_binop(op: type[ast.operator], left: Quantity, right: Quantity) -> Quantity:
     """Dimensional algebra for one binary operation. Raises on unit mismatch or
     an unsupported operator (the walker relies on that to stay strict)."""
@@ -225,16 +244,7 @@ def apply_binop(op: type[ast.operator], left: Quantity, right: Quantity) -> Quan
         dim = _combine_dims(left.dim, right.dim, 1)
         return Quantity(left.mag * right.mag, dim, _pick_unit(dim, left, right))
     if op is ast.Div:
-        if right.mag == 0:
-            raise ZeroDivisionError("division by zero")
-        dim = _combine_dims(left.dim, right.dim, -1)
-        unit = _pick_unit(dim, left, right)
-        if left.dim == TIME and right.dim == LENGTH:
-            if right.unit == UNITS["mi"]:
-                unit = UNITS["_pace_mi"]
-            elif right.unit == UNITS["km"]:
-                unit = UNITS["_pace_km"]
-        return Quantity(left.mag / right.mag, dim, unit)
+        return _divide(left, right)
     if op is ast.Pow:
         _require_dimless(left, right)
         return dimensionless(left.mag**right.mag)

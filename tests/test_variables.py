@@ -58,6 +58,21 @@ def test_assignment_with_expression_rhs() -> None:
     assert evaluate("b = 2", scope).referenced_names == ()
 
 
+def test_failed_assignment_preserves_scope_and_success_reports_complete_metadata() -> None:
+    scope: Scope = {"keep": dimensionless(7)}
+    failed = evaluate("keep = 1 / 0", scope)
+    assert not failed.success
+    assert scope == {"keep": dimensionless(7)}
+
+    result = evaluate("subtotal = 25%", scope)
+    assert result.success
+    assert result.assigned_name == "subtotal"
+    assert result.kind is None
+    assert result.value == 0.25
+    assert result.referenced_names == ()
+    assert scope["subtotal"] == dimensionless(0.25)
+
+
 def test_unknown_variable_errors() -> None:
     r = evaluate("y + 1", {})
     assert not r.success
