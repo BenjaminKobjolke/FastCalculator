@@ -12,10 +12,14 @@ from PySide6.QtWidgets import QHBoxLayout, QPlainTextEdit, QWidget
 
 from app_logger import AppLogger
 from gui.command_edit import CommandEdit
+from gui.command_dispatch import (
+    dispatch_appearance_command,
+    dispatch_editor_command,
+    dispatch_syntax_command,
+    dispatch_window_command,
+)
 from gui.commands import (
     PASTE_LAST_RESULT_COMMAND,
-    WINDOW_BARS_COMMAND,
-    WINDOW_ON_TOP_COMMAND,
     result_command_text,
 )
 from gui.currency_prefs import CurrencyPrefs
@@ -35,7 +39,6 @@ from gui.highlighter import MathHighlighter
 from gui.i18n import t
 from gui.i18n_keys import TK
 from gui.results_pane import ResultsPane
-from gui.syntax import CATEGORIES
 from gui.window_appearance import Appearance
 from gui.window_chrome import WindowChrome
 from gui.window_prefs import EditorPrefs
@@ -182,58 +185,36 @@ class MainWindow(FramelessWindow):
 
     def _run_command(self, name: str) -> None:
         _log.info("ran %s", name)
+        if self._dispatch_lifecycle_command(name):
+            return
+        if dispatch_window_command(self, name):
+            return
+        if dispatch_appearance_command(self, name):
+            return
+        if dispatch_editor_command(self, name):
+            return
+        if dispatch_syntax_command(self, name):
+            return
+        # The command line was already removed by the widget, so the document
+        # holds only real lines to copy.
+        self._copy_command_result(name)
+
+    def _dispatch_lifecycle_command(self, name: str) -> bool:
         if name == "/clear":
             self._input.clear()
-            return
-        if name == "/exit":
+        elif name == "/exit":
             self.close()
-            return
-        if name == "/help":
+        elif name == "/help":
             self._help = self._show_markdown(self._help, create_help_window)
-            return
-        if name == "/release-notes":
+        elif name == "/release-notes":
             self._notes = self._show_markdown(self._notes, create_release_notes_window)
-            return
-        if name in ("/about", "/info"):
+        elif name in ("/about", "/info"):
             self._about = self._show_markdown(self._about, create_about_window)
-            return
-        if name.startswith("/window-opacity"):
-            self._chrome.set_opacity(name.partition(" ")[2].strip())
-            return
-        if name == WINDOW_ON_TOP_COMMAND or name.startswith(f"{WINDOW_ON_TOP_COMMAND} "):
-            self._chrome.set_on_top(name.partition(" ")[2])
-            return
-        if name == "/window-title":
-            self._chrome.toggle_title()
-            return
-        if name.startswith("/window-background-color"):
-            self._appearance.set_color("window/bg_color", name.partition(" ")[2].strip())
-            return
-        if name.startswith("/window-font-color"):
-            self._appearance.set_color("window/font_color", name.partition(" ")[2].strip())
-            return
-        if name.startswith("/window-theme"):
-            self._appearance.set_theme(name.partition(" ")[2].strip())
-            return
-        if name == WINDOW_BARS_COMMAND or name.startswith(f"{WINDOW_BARS_COMMAND} "):
-            self._prefs.set_bars(name.partition(" ")[2])
-            return
-        if name.startswith("/window-margin"):
-            self._prefs.set_margin(name.partition(" ")[2].strip())
-            return
-        if name.startswith("/round"):
-            self._prefs.set_round(name.partition(" ")[2].strip())
-            return
-        if name.startswith("/currency-rates"):
-            self._currency.set_download(name.partition(" ")[2].strip())
-            return
-        if name.startswith("/window-highlighting"):
-            self._appearance.set_highlighting(name.partition(" ")[2].strip())
-            return
-        for category in CATEGORIES:
-            if name.startswith(f"/window-{category}-color"):
-                self._appearance.set_syntax_color(category, name.partition(" ")[2].strip())
-                return
+        else:
+            return False
+        return True
+
+    def _copy_command_result(self, name: str) -> None:
         # The command line was already removed by the widget, so the document
         # holds only real lines to copy.
         lines = self._input.toPlainText().split("\n")

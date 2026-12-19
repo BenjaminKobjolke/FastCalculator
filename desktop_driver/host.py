@@ -91,48 +91,62 @@ class _Dispatch(QObject):
             return
         try:
             command = request.get("command")
-            if command == "type":
-                text = request.get("text")
-                if not isinstance(text, str):
-                    raise ValueError("text is required")
-                type_text(self._window, text)
-            elif command == "command":
-                text = request.get("text")
-                if not isinstance(text, str) or not text.startswith("/"):
-                    raise ValueError("slash command text is required")
-                submit_command(self._window, text)
-            elif command == "key":
-                send_key(self._window, request.get("target"), request.get("chord"))
-            elif command == "click":
-                click_widget(self._window, request.get("target"), request.get("x"),
-                             request.get("y"))
-            elif command == "screenshot":
-                capture = capture_widget(self._window, request.get("target"),
-                                         request.get("path"), backend=self._backend)
-                reply({"ok": True, "screenshot": asdict(capture)})
+            if self._dispatch_action(command, request, reply):
                 return
-            elif command == "reset":
-                self._window.close()
-                self._window._save_timer.stop()
-                settings = QSettings()
-                settings.clear()
-                settings.setValue("currency/download", False)
-                settings.sync()
-                self._window = MainWindow(date_provider=lambda: self._today,
-                                          currency_network=_OfflineNetwork())
-                self._window.show()
-            elif command in {"read", "state"}:
-                pass
-            else:
-                raise ValueError("command is not available in this checkpoint")
-            if command == "read" and request.get("target", "main") == "help":
-                reply({"ok": True, "text": read_help(self._window)})
-                return
-            result = read_main(self._window)
-            state = read_state(self._window, backend=self._backend, today=self._today)
-            reply({"ok": True, "snapshot": asdict(result), "state": asdict(state)})
+            self._reply_snapshot(command, request, reply)
         except (RuntimeError, ValueError, TypeError) as error:
             reply({"ok": False, "error": str(error)})
+
+    def _dispatch_action(self, command: Any, request: dict[str, Any], reply: Any) -> bool:
+        if command in {"read", "state"}:
+            return False
+        if command == "screenshot":
+            capture = capture_widget(self._window, request.get("target"), request.get("path"),
+                                     backend=self._backend)
+            reply({"ok": True, "screenshot": asdict(capture)})
+            return True
+        if command == "reset":
+            self._reset_window()
+            return False
+        self._dispatch_widget_action(command, request)
+        return False
+
+    def _dispatch_widget_action(self, command: Any, request: dict[str, Any]) -> None:
+        if command == "type":
+            text = request.get("text")
+            if not isinstance(text, str):
+                raise ValueError("text is required")
+            type_text(self._window, text)
+        elif command == "command":
+            text = request.get("text")
+            if not isinstance(text, str) or not text.startswith("/"):
+                raise ValueError("slash command text is required")
+            submit_command(self._window, text)
+        elif command == "key":
+            send_key(self._window, request.get("target"), request.get("chord"))
+        elif command == "click":
+            click_widget(self._window, request.get("target"), request.get("x"), request.get("y"))
+        else:
+            raise ValueError("command is not available in this checkpoint")
+
+    def _reset_window(self) -> None:
+        self._window.close()
+        self._window._save_timer.stop()
+        settings = QSettings()
+        settings.clear()
+        settings.setValue("currency/download", False)
+        settings.sync()
+        self._window = MainWindow(date_provider=lambda: self._today,
+                                  currency_network=_OfflineNetwork())
+        self._window.show()
+
+    def _reply_snapshot(self, command: Any, request: dict[str, Any], reply: Any) -> None:
+        if command == "read" and request.get("target", "main") == "help":
+            reply({"ok": True, "text": read_help(self._window)})
+            return
+        result = read_main(self._window)
+        state = read_state(self._window, backend=self._backend, today=self._today)
+        reply({"ok": True, "snapshot": asdict(result), "state": asdict(state)})
 
 
 class _Handler(socketserver.StreamRequestHandler):

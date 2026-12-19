@@ -62,7 +62,7 @@ def test_percent_phrases_keep_units_labels_and_decimal_commas() -> None:
         ("2 < 3", {"value": 1.0, "kind": "bool", "text": "true"}),
     ],
 )
-def test_result_families_preserve_complete_metadata(expression: str, expected: dict[str, object]) -> None:
+def test_result_families_preserve_metadata(expression: str, expected: dict[str, object]) -> None:
     result = evaluate(expression, {}, today=date(2026, 12, 19))
     assert result.success, result.error
     for field, value in expected.items():
@@ -74,7 +74,7 @@ def test_result_families_preserve_complete_metadata(expression: str, expected: d
 
 
 def test_result_families_keep_category_spans_and_branch_metadata() -> None:
-    result = evaluate('$sum(" Food ") + $sum(Travel)', {}, category_lookup=lambda _: dimensionless(2))
+    result = evaluate('$sum(" Food ")+$sum(Travel)', {}, category_lookup=lambda _: dimensionless(2))
     assert result.success and result.value == 4
     assert result.category_references == ("Food", "Travel")
     assert result.referenced_names == ("_category_0", "_category_1")

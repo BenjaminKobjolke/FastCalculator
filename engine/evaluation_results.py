@@ -14,62 +14,85 @@ from .walker import Scope, Value
 
 
 def build_result(prepared: PreparedExpression, value: Value, scope: Scope) -> EvalResult:
-    name = prepared.assigned_name
     if isinstance(value, date):
-        if name is not None:
-            scope[name] = value
-        return EvalResult(success=True, assigned_name=name, calendar_date=value,
-                          contributes_to_total=False, referenced_names=prepared.referenced_names)
+        return _build_date_result(prepared, value, scope)
     if isinstance(value, CalendarOffset):
-        if name is not None:
-            scope[name] = value
-        return EvalResult(success=True, assigned_name=name, calendar_offset=value,
-                          contributes_to_total=False, referenced_names=prepared.referenced_names)
+        return _build_offset_result(prepared, value, scope)
     if prepared.percent_ratio and value.dim != DIMLESS:
         raise ValueError("percent ratio requires a dimensionless result")
     if prepared.radix is not None:
-        if value.dim != DIMLESS or value.mag != int(value.mag):
-            raise ValueError("radix output requires a whole, dimensionless number")
-        if name is not None:
-            scope[name] = value
-        result = EvalResult.from_radix(
-            value, format_radix(int(value.mag), prepared.radix), name,
-            continued=prepared.continued, summary=prepared.summary,
-            statistic=prepared.statistic_names.get(prepared.direct_statistic)
-            if prepared.direct_statistic else None,
-            contributes_to_total=not prepared.percent_ratio,
-        )
+        result = _build_radix_result(prepared, value, scope)
     elif prepared.as_percent:
-        if value.dim != DIMLESS:
-            raise ValueError("percent output requires a dimensionless number")
-        if name is not None:
-            scope[name] = value
-        result = EvalResult.from_percent(
-            value, assigned_name=name, continued=prepared.continued,
-            summary=prepared.summary,
-            statistic=prepared.statistic_names.get(prepared.direct_statistic)
-            if prepared.direct_statistic else None,
-            contributes_to_total=not prepared.percent_ratio,
-        )
+        result = _build_percent_result(prepared, value, scope)
     else:
-        if name is not None:
-            scope[name] = value
-        if prepared.percent_ratio:
-            result = EvalResult.from_percent_ratio(
-                value, assigned_name=name, continued=prepared.continued,
-                summary=prepared.summary,
-                statistic=prepared.statistic_names.get(prepared.direct_statistic)
-                if prepared.direct_statistic else None,
-            )
-        else:
-            result = EvalResult.from_quantity(
-                value, assigned_name=name, continued=prepared.continued,
-                unit_label=_unit_label(prepared.dropped_words), summary=prepared.summary,
-                statistic=prepared.statistic_names.get(prepared.direct_statistic)
-                if prepared.direct_statistic else None,
-            )
+        result = _build_quantity_result(prepared, value, scope)
     return replace(result, referenced_names=prepared.referenced_names,
                    category_references=prepared.category_labels)
+
+
+def _assign(prepared: PreparedExpression, value: Value, scope: Scope) -> None:
+    if prepared.assigned_name is not None:
+        scope[prepared.assigned_name] = value
+
+
+def _build_date_result(prepared: PreparedExpression, value: date, scope: Scope) -> EvalResult:
+    _assign(prepared, value, scope)
+    return EvalResult(success=True, assigned_name=prepared.assigned_name, calendar_date=value,
+                      contributes_to_total=False, referenced_names=prepared.referenced_names)
+
+
+def _build_offset_result(
+    prepared: PreparedExpression, value: CalendarOffset, scope: Scope
+) -> EvalResult:
+    _assign(prepared, value, scope)
+    return EvalResult(success=True, assigned_name=prepared.assigned_name, calendar_offset=value,
+                      contributes_to_total=False, referenced_names=prepared.referenced_names)
+
+
+def _build_radix_result(prepared: PreparedExpression, value: Value, scope: Scope) -> EvalResult:
+    if value.dim != DIMLESS or value.mag != int(value.mag):
+        raise ValueError("radix output requires a whole, dimensionless number")
+    _assign(prepared, value, scope)
+    return EvalResult.from_radix(
+        value, format_radix(int(value.mag), prepared.radix), prepared.assigned_name,
+        continued=prepared.continued, summary=prepared.summary,
+        statistic=_statistic(prepared), contributes_to_total=not prepared.percent_ratio,
+    )
+
+
+def _build_percent_result(
+    prepared: PreparedExpression, value: Value, scope: Scope
+) -> EvalResult:
+    if value.dim != DIMLESS:
+        raise ValueError("percent output requires a dimensionless number")
+    _assign(prepared, value, scope)
+    return EvalResult.from_percent(
+        value, assigned_name=prepared.assigned_name, continued=prepared.continued,
+        summary=prepared.summary, statistic=_statistic(prepared),
+        contributes_to_total=not prepared.percent_ratio,
+    )
+
+
+def _build_quantity_result(
+    prepared: PreparedExpression, value: Value, scope: Scope
+) -> EvalResult:
+    _assign(prepared, value, scope)
+    if prepared.percent_ratio:
+        return EvalResult.from_percent_ratio(
+            value, assigned_name=prepared.assigned_name, continued=prepared.continued,
+            summary=prepared.summary, statistic=_statistic(prepared),
+        )
+    return EvalResult.from_quantity(
+        value, assigned_name=prepared.assigned_name, continued=prepared.continued,
+        unit_label=_unit_label(prepared.dropped_words), summary=prepared.summary,
+        statistic=_statistic(prepared),
+    )
+
+
+def _statistic(prepared: PreparedExpression) -> str | None:
+    if prepared.direct_statistic is None:
+        return None
+    return prepared.statistic_names.get(prepared.direct_statistic)
 
 
 def _unit_label(dropped: tuple[str, ...]) -> str | None:

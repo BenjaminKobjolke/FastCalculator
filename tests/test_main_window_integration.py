@@ -114,6 +114,41 @@ def test_main_window_accepts_currency_network_collaborator(
         window.close()
 
 
+@pytest.mark.parametrize("alias", ["/about", "/info"])
+def test_about_aliases_open_about_window(
+    main_window: tuple[QApplication, MainWindow, QSettings],
+    monkeypatch: pytest.MonkeyPatch,
+    alias: str,
+) -> None:
+    _, window, _ = main_window
+    about = MagicMock()
+    monkeypatch.setattr(gui.main_window, "create_about_window", lambda: about)
+    window._run_command(alias)
+    assert window._about is about
+    about.show.assert_called_once()
+
+
+def test_syntax_color_command_routes_category_and_trimmed_value(
+    main_window: tuple[QApplication, MainWindow, QSettings],
+) -> None:
+    _, window, _ = main_window
+    window._appearance.set_syntax_color = MagicMock()
+    window._run_command("/window-number-color  #123456  ")
+    window._appearance.set_syntax_color.assert_called_once_with("number", "#123456")
+
+
+def test_preferences_receive_original_argument_boundaries(
+    main_window: tuple[QApplication, MainWindow, QSettings],
+) -> None:
+    _, window, _ = main_window
+    window._chrome.set_opacity = MagicMock()
+    window._prefs.set_bars = MagicMock()
+    window._run_command("/window-opacity  80 ")
+    window._run_command("/window-bars on now")
+    window._chrome.set_opacity.assert_called_once_with("80")
+    window._prefs.set_bars.assert_called_once_with("on now")
+
+
 def test_bare_command_inside_math_line_preserves_the_expression(
     main_window: tuple[QApplication, MainWindow, QSettings],
 ) -> None:

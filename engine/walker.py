@@ -96,7 +96,9 @@ def _eval_name(node: ast.Name, scope: Scope) -> Value:
         value = scope[node.id]
         if value == MIXED_MONEY:
             raise CurrencyUnavailableError
-        return value if isinstance(value, (Quantity, date, CalendarOffset)) else dimensionless(value)
+        if isinstance(value, (Quantity, date, CalendarOffset)):
+            return value
+        return dimensionless(value)
     if node.id in CONSTANTS:
         return dimensionless(CONSTANTS[node.id])
     if node.id in UNITS:
