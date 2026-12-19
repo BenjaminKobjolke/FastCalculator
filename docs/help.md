@@ -39,7 +39,7 @@ The window mirrors the notepad's look, read from the same persisted settings
 ## Localization
 
 Help text is **translated**, not hard-coded. It uses the
-[`python-localization`](../../python-localization) library (a zero-dependency
+[`python-localization`](https://github.com/BenjaminKobjolke/python-localization) library (a zero-dependency
 JSON translation loader), wired through a small Qt-free wrapper.
 
 - **Source of truth:** `locales/en.json`. German reference: `locales/de.json`.

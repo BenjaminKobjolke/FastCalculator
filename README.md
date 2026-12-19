@@ -148,7 +148,9 @@ max(2,5; 7)  -> 7
 
 ## Setup
 
-Requires [uv](https://docs.astral.sh/uv/). Python 3.11 or 3.12.
+Requires [uv](https://docs.astral.sh/uv/) and git (uv downloads
+[python-localization](https://github.com/BenjaminKobjolke/python-localization) from GitHub).
+Python 3.11 or 3.12.
 
 ```
 install.bat        # create venv, install deps, run tests
@@ -172,14 +174,19 @@ Releases (version bump, release notes, publish): see
 
 ### Automation demos
 
-`uv run python main.py --automation-demo 1` plays a scripted, recordable demo
-(animated typing, then exits). Used by the automated-application-screenshots
+```
+uv run --with ../automated-application-screenshots-python-connector python main.py --automation-demo 1
+```
+
+This plays a scripted, recordable demo (animated typing, then exits). Used by the automated-application-screenshots
 tool to record GIF/MP4 demos and stills; the full contract (`--automation-demo-port`,
 `-width`, `-height`, socket events) is documented in that repo's
 `docs/AUTOMATION_INTERFACE.md`. Playback machinery comes from the
-`automated-screenshot-connector` path dependency
-(`../automated-application-screenshots-python-connector`); only the demo
-scripts live here (`demo/scripts.py`). Demo runs use a wiped temp settings
+optional [`automated-screenshot-connector`](https://github.com/BenjaminKobjolke/automated-application-screenshots-python-connector),
+which is not a project dependency: the calculator starts and builds without it,
+and `--with` adds it for one run. The demo scripts live here (`demo/scripts.py`).
+`tests/test_demo_scripts.py` is skipped without the connector; run it with
+`uv run --with ../automated-application-screenshots-python-connector python -m pytest tests/test_demo_scripts.py`. Demo runs use a wiped temp settings
 namespace, so your real settings stay untouched.
 
 Demos record once per language (`--automation-demo-language` sets the UI
@@ -208,5 +215,7 @@ tests/     pytest unit + integration tests
 
 ## Dependencies
 
-- Runtime: [PySide6](https://doc.qt.io/qtforpython/) (Qt desktop GUI).
+- Runtime: [PySide6](https://doc.qt.io/qtforpython/) (Qt desktop GUI),
+  [python-localization](https://github.com/BenjaminKobjolke/python-localization) (translations).
+- Optional: automated-screenshot-connector (demo recording only).
 - Dev: ruff, mypy, pytest.
