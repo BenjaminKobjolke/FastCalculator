@@ -166,31 +166,41 @@ class CommandEdit(QPlainTextEdit):
     def keyPressEvent(self, event: QKeyEvent) -> None:
         key = event.key()
         has_ghost = bool(self._ghost_matches)
+        if self._handle_menu_key(key, has_ghost):
+            return
+        if self._handle_return_key(event, key, has_ghost):
+            return
+        super().keyPressEvent(event)
 
+    def _handle_menu_key(self, key: int, has_ghost: bool) -> bool:
+        """Handle menu navigation and completion keys before editor fallback."""
         if self._menu_open and key in (Qt.Key.Key_Up, Qt.Key.Key_Down):
             step = -1 if key == Qt.Key.Key_Up else 1
             self._ghost_index = (self._ghost_index + step) % len(self._ghost_matches)
             self._update_menu()
-            return
+            return True
 
         # Down opens the menu when several commands still match.
         if has_ghost and key == Qt.Key.Key_Down and len(self._ghost_matches) > 1:
             self._menu_open = True
             self._update_menu()
-            return
+            return True
 
         if has_ghost and key == Qt.Key.Key_Escape:
             if self._menu_open:
                 self._menu_open = False
                 self._update_menu()
-                return
+                return True
             self._clear_ghost()
-            return
+            return True
 
         if has_ghost and key == Qt.Key.Key_Tab:
             self._handle_tab()
-            return
+            return True
+        return False
 
+    def _handle_return_key(self, event: QKeyEvent, key: int, has_ghost: bool) -> bool:
+        """Complete or dispatch a command, otherwise leave Return to Qt."""
         if key in (Qt.Key.Key_Return, Qt.Key.Key_Enter):
             if self._menu_open:
                 self._accept_match(self._ghost_matches[self._ghost_index])
@@ -200,24 +210,23 @@ class CommandEdit(QPlainTextEdit):
                 # Ambiguous prefix: show the menu instead of a bare newline.
                 self._menu_open = True
                 self._update_menu()
-                return
+                return True
             cursor = self.textCursor()
             token = command_at(cursor.block().text(), cursor.positionInBlock())
             name = parse_command(token) if token is not None else None
             if name is not None:
                 self._run_current_line(name)
-                return
+                return True
             # Argument-carrying whole-line command (`/window-opacity 80`): the
             # trailing arg means no `/`-token sits at the cursor, so the token
             # path above misses it.
             parsed = parse_command_line(cursor.block().text())
             if parsed is not None:
                 self._run_command_line(*parsed)
-                return
+                return True
             super().keyPressEvent(event)
-            return
-
-        super().keyPressEvent(event)
+            return True
+        return False
 
     def _handle_tab(self) -> None:
         """Shell-style Tab: fill the common prefix; open the menu when several

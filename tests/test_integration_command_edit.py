@@ -133,3 +133,49 @@ def test_ambiguous_menu_clears_when_the_slash_becomes_a_division(
     QTest.keyClick(edit, Qt.Key.Key_Return)
     assert edit.toPlainText() == "100/c\n"
     assert emitted == []
+
+
+def test_menu_navigation_wraps_and_escape_closes_then_clears(
+    command_edit: tuple[CommandEdit, list[str]],
+) -> None:
+    edit, _ = command_edit
+    QTest.keyClicks(edit, "/c")
+    QTest.keyClick(edit, Qt.Key.Key_Down)
+    assert edit._menu_open
+    assert edit._ghost_index == 0
+    QTest.keyClick(edit, Qt.Key.Key_Up)
+    assert edit._ghost_index == len(edit._ghost_matches) - 1
+    QTest.keyClick(edit, Qt.Key.Key_Down)
+    assert edit._ghost_index == 0
+    QTest.keyClick(edit, Qt.Key.Key_Escape)
+    assert not edit._menu_open and edit._ghost_matches
+    QTest.keyClick(edit, Qt.Key.Key_Escape)
+    _assert_no_suggestions(edit)
+
+
+def test_tab_completes_common_prefix_then_selected_match(
+    command_edit: tuple[CommandEdit, list[str]],
+) -> None:
+    edit, _ = command_edit
+    QTest.keyClicks(edit, "/c")
+    QTest.keyClick(edit, Qt.Key.Key_Tab)
+    assert edit._menu_open
+    QTest.keyClick(edit, Qt.Key.Key_Down)
+    selected = edit._ghost_matches[edit._ghost_index]
+    QTest.keyClick(edit, Qt.Key.Key_Tab)
+    assert edit.toPlainText() == selected
+    _assert_no_suggestions(edit)
+
+
+@pytest.mark.parametrize("key", [Qt.Key.Key_Return, Qt.Key.Key_Enter])
+def test_argument_command_dispatch_and_plain_newline_fallback(
+    command_edit: tuple[CommandEdit, list[str]], key: Qt.Key
+) -> None:
+    edit, emitted = command_edit
+    QTest.keyClicks(edit, "/window-opacity 80")
+    QTest.keyClick(edit, key)
+    assert emitted == ["/window-opacity 80"]
+    assert edit.toPlainText() == ""
+    QTest.keyClicks(edit, "ordinary")
+    QTest.keyClick(edit, key)
+    assert edit.toPlainText() == "ordinary\n"
