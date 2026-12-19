@@ -4,10 +4,15 @@ import json
 import string
 from pathlib import Path
 
-from automated_screenshot_connector import Command, Screenshot, TypeText
+import pytest
 
-from demo.scripts import DEMOS
 from gui.commands import parse_command_line, suggest
+
+pytest.importorskip("automated_screenshot_connector")
+
+from automated_screenshot_connector import Command, Screenshot, TypeText  # noqa: E402
+
+from demo.scripts import DEMOS  # noqa: E402
 
 TEXTS_DIR = Path(__file__).parent.parent / "tools" / "create_media" / "texts"
 

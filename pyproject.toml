@@ -7,12 +7,10 @@ requires-python = ">=3.11,<3.13"
 dependencies = [
     "pyside6",
     "python-localization",
-    "automated-screenshot-connector",
 ]
 
 [tool.uv.sources]
-python-localization = { path = "../python-localization" }
-automated-screenshot-connector = { path = "../automated-application-screenshots-python-connector" }
+python-localization = { git = "https://github.com/BenjaminKobjolke/python-localization.git" }
 
 [project.scripts]
 fastcalculator = "main:main"
